@@ -38,9 +38,15 @@ describe('name rules', () => {
 });
 
 describe('buildNip05Registry', () => {
-  it('publishes a profile with a valid name and 64-hex pubkey', () => {
+  it('excludes a profile field without verified ownership', () => {
+    const result = buildNip05Registry(baseline, [{ username: 'alice', nostr_pubkey: ALICE_HEX }]);
+    expect(result.registry.names.alice).toBeUndefined();
+    expect(result.skipped[0].reason).toBe('no verified NIP-05 claim');
+  });
+
+  it('publishes a verified claim with a valid name and 64-hex pubkey', () => {
     const { registry, fromProfiles, skipped } = buildNip05Registry(baseline, [
-      { username: 'alice', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'alice', nostr_pubkey: ALICE_HEX },
     ]);
 
     expect(registry.names.alice).toBe(ALICE_HEX);
@@ -54,10 +60,10 @@ describe('buildNip05Registry', () => {
 
   it('never lets a profile take a reserved or already-published name', () => {
     const { registry, fromProfiles, skipped } = buildNip05Registry(baseline, [
-      { username: 'katoa', nostr_pubkey: ALICE_HEX },
-      { username: '_', nostr_pubkey: ALICE_HEX },
-      { username: 'alice', nostr_pubkey: ALICE_HEX },
-      { username: 'alice', nostr_pubkey: CAROL_HEX },
+      { source: 'verified_nip05_claim', username: 'katoa', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: '_', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'alice', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'alice', nostr_pubkey: CAROL_HEX },
     ]);
 
     expect(fromProfiles).toEqual(['alice']);
@@ -72,11 +78,11 @@ describe('buildNip05Registry', () => {
 
   it('skips rows that cannot be published, with a reason each', () => {
     const { registry, fromProfiles, skipped } = buildNip05Registry(baseline, [
-      { username: 'nopubkey', nostr_pubkey: null },
-      { username: 'badkey', nostr_pubkey: 'npub1nothex' },
-      { username: 'Bad Name', nostr_pubkey: ALICE_HEX },
-      { username: '   ', nostr_pubkey: ALICE_HEX },
-      { username: 'carol', nostr_pubkey: CAROL_HEX.toUpperCase() },
+      { source: 'verified_nip05_claim', username: 'nopubkey', nostr_pubkey: null },
+      { source: 'verified_nip05_claim', username: 'badkey', nostr_pubkey: 'npub1nothex' },
+      { source: 'verified_nip05_claim', username: 'Bad Name', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: '   ', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'carol', nostr_pubkey: CAROL_HEX.toUpperCase() },
     ]);
 
     expect(fromProfiles).toEqual(['carol']);
@@ -90,14 +96,14 @@ describe('buildNip05Registry', () => {
 
   it('does not mutate the baseline it was given', () => {
     const before = JSON.stringify(baseline);
-    buildNip05Registry(baseline, [{ username: 'alice', nostr_pubkey: ALICE_HEX }]);
+    buildNip05Registry(baseline, [{ source: 'verified_nip05_claim', username: 'alice', nostr_pubkey: ALICE_HEX }]);
     expect(JSON.stringify(baseline)).toBe(before);
   });
 
   it('shares one relay entry when two names point at the same key', () => {
     const { registry } = buildNip05Registry(baseline, [
-      { username: 'alice', nostr_pubkey: ALICE_HEX },
-      { username: 'alice2', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'alice', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'alice2', nostr_pubkey: ALICE_HEX },
     ]);
     expect(registry.names.alice2).toBe(ALICE_HEX);
     expect(registry.relays[ALICE_HEX]).toEqual(NIP05_RELAYS);
@@ -107,8 +113,8 @@ describe('buildNip05Registry', () => {
 describe('serializeNostrJson', () => {
   it('keeps the platform names first and sorts the rest, with a trailing newline', () => {
     const { registry } = buildNip05Registry(baseline, [
-      { username: 'zoe', nostr_pubkey: CAROL_HEX },
-      { username: 'alice', nostr_pubkey: ALICE_HEX },
+      { source: 'verified_nip05_claim', username: 'zoe', nostr_pubkey: CAROL_HEX },
+      { source: 'verified_nip05_claim', username: 'alice', nostr_pubkey: ALICE_HEX },
     ]);
     const text = serializeNostrJson(registry);
 
