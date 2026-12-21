@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { SITE_URL } from './site-config.mjs';
@@ -12,7 +12,6 @@ function resolveOutDir(argv) {
   return i !== -1 && argv[i + 1] ? join(root, argv[i + 1]) : join(root, 'dist');
 }
 const OUT_DIR = resolveOutDir(process.argv.slice(2));
-const today = new Date().toISOString().slice(0, 10);
 
 /**
  * Languages offered in-app (src/contexts/LanguageContext.tsx `Language` type).
@@ -21,25 +20,8 @@ const today = new Date().toISOString().slice(0, 10);
  */
 const LANGUAGES = ['en', 'es', 'pt', 'fr', 'de', 'ja', 'zh'];
 
-const mockSource = readFileSync(join(root, 'src/data/mockWishlists.ts'), 'utf8');
-const extractedSlugs = [...mockSource.matchAll(/slug:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
-const slugs = [...new Set(extractedSlugs)];
-const extractedUsernames = [...mockSource.matchAll(/username:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
-const usernames = [...new Set(extractedUsernames)];
-
-const urls = [
-  ...SITEMAP_STATIC_ROUTES.map((r) => ({ loc: `${SITE_URL}${r.path}`, ...r })),
-  ...slugs.map((slug) => ({
-    loc: `${SITE_URL}/wishlist/${slug}`,
-    priority: '0.7',
-    changefreq: 'weekly',
-  })),
-  ...usernames.map((username) => ({
-    loc: `${SITE_URL}/u/${username}`,
-    priority: '0.65',
-    changefreq: 'weekly',
-  })),
-];
+// Never enumerate sample data as real public accounts or creator projects.
+const urls = SITEMAP_STATIC_ROUTES.map((r) => ({ loc: `${SITE_URL}${r.path}`, ...r }));
 
 /** Escape a URL for XML text content. */
 function xmlEscape(value) {
@@ -80,7 +62,6 @@ ${urls
     return `  <url>
     <loc>${xmlEscape(u.loc)}</loc>
 ${hreflangBlock(path)}
-    <lastmod>${today}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`;
@@ -92,5 +73,5 @@ ${hreflangBlock(path)}
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(join(OUT_DIR, 'sitemap.xml'), xml);
 console.log(
-  `Generated sitemap with ${urls.length} URLs (${slugs.length} wishlists, ${usernames.length} creators) + ${LANGUAGES.length + 1} hreflang alternates each → ${join(OUT_DIR, 'sitemap.xml')}`
+  `Generated sitemap with ${urls.length} public URLs + ${LANGUAGES.length + 1} hreflang alternates each → ${join(OUT_DIR, 'sitemap.xml')}`
 );
