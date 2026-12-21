@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    if (isDemoSessionActive()) {
+    if (canUseDemoAuth() && isDemoSessionActive()) {
       activateDemoSession();
       return;
     }
