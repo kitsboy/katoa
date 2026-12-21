@@ -37,13 +37,15 @@ export function fanFeed(rows: Channel[], creators: Creator[]) {
 
 // One result per creator, regardless of publishing frequency. The inner embed
 // excludes empty profiles before pagination, even for authenticated subscribers.
-export async function loadDiscovery(signal: AbortSignal) {
+export async function loadDiscovery(signal: AbortSignal, videosOnly = false) {
   const rows: Channel[] = [];
   const size = 100;
   for (let offset = 0; ; offset += size) {
-    const { data, error } = await supabase.from('profiles')
+    const query = supabase.from('profiles')
       .select('id,username,bio,avatar_url,posts!inner(id,caption,visibility,created_at)')
-      .eq('posts.visibility', 'public')
+      .eq('posts.visibility', 'public');
+    if (videosOnly) query.eq('posts.is_video', true);
+    const { data, error } = await query
       .order('created_at', { referencedTable: 'posts', ascending: false })
       .limit(1, { referencedTable: 'posts' })
       .order('id').range(offset, offset + size - 1).abortSignal(signal);

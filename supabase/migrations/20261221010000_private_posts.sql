@@ -7,13 +7,14 @@ create table public.posts (
   price_sats bigint not null default 0,
   media_path text not null unique,
   created_at timestamptz not null default now(),
+  is_video boolean generated always as (right(media_path,4)='.mp4') stored,
   check (case when visibility='ppv' then price_sats between 1 and 2100000000000000 else price_sats=0 end),
   check (split_part(media_path,'/',1)=creator_id::text and media_path ~ '^[a-f0-9-]+/[a-f0-9-]{36}[.](jpe?g|png|webp|mp4)$')
 );
 create index posts_by_creator on public.posts(creator_id,created_at desc,id desc);
 alter table public.posts enable row level security;
 revoke all on public.posts from public,anon,authenticated;
-grant select(id,creator_id,caption,visibility,price_sats,created_at) on public.posts to anon,authenticated;
+grant select(id,creator_id,caption,visibility,price_sats,created_at,is_video) on public.posts to anon,authenticated;
 grant insert(creator_id,caption,visibility,price_sats,media_path) on public.posts to authenticated;
 grant all on public.posts to service_role;
 create policy previews on public.posts for select to anon,authenticated using (true);
@@ -46,15 +47,15 @@ create policy cleanup_unpublished on storage.objects for delete to authenticated
 create policy protect_published on storage.objects as restrictive for delete to authenticated using (bucket_id<>'post-media' or public.unpublished_upload(name));
 create policy read_original on storage.objects for select to anon,authenticated using (bucket_id='post-media' and (public.can_read_original(name) or public.unpublished_upload(name)));
 create policy private_originals on storage.objects as restrictive for select to anon,authenticated using (bucket_id<>'post-media' or public.can_read_original(name) or public.unpublished_upload(name));
-create function public.published_feed(p_creator uuid,p_before timestamptz default null)
+create function public.published_feed(p_creator uuid,p_before timestamptz default null,p_before_id uuid default null)
 returns setof public.posts language sql stable security definer set search_path='' as $$
   select p.id,p.creator_id,p.caption,p.visibility,p.price_sats,
-    case when public.can_open_post(p.id) then p.media_path end,p.created_at
-  from public.posts p where p.creator_id=p_creator and (p_before is null or p.created_at<p_before)
+    case when public.can_open_post(p.id) then p.media_path end,p.created_at,p.is_video
+  from public.posts p where p.creator_id=p_creator and (p_before is null or (p.created_at,p.id)<(p_before,p_before_id))
   order by p.created_at desc,p.id desc limit 24;
 $$;
-revoke execute on function public.published_feed(uuid,timestamptz), public.can_open_post(uuid),public.can_read_original(text) from public;
-grant execute on function public.published_feed(uuid,timestamptz), public.can_open_post(uuid),public.can_read_original(text) to anon,authenticated,service_role;
+revoke execute on function public.published_feed(uuid,timestamptz,uuid), public.can_open_post(uuid),public.can_read_original(text) from public;
+grant execute on function public.published_feed(uuid,timestamptz,uuid), public.can_open_post(uuid),public.can_read_original(text) to anon,authenticated,service_role;
 -- Reports are visible only to moderation staff; never return reporter identities.
 create table public.content_reports (
   id uuid primary key default gen_random_uuid(),

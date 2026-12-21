@@ -36,6 +36,17 @@ it('requests a public inner join, searches and links directly to the creator', a
   expect(screen.getByRole('status')).toHaveTextContent('No creators match');
 });
 
+  it('filters to creators with public video posts without requesting original paths', async () => {
+    const request = vi.fn(async () => Response.json([{ ...creator, posts: [post] }]));
+    vi.stubGlobal('fetch', request);
+    render(<MemoryRouter initialEntries={['/explore?videos=1']}><ExplorePage /></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: /Porcelain/ })).toHaveAttribute('href', '/u/test');
+    const params = new URL(String(request.mock.calls.flat()[0])).searchParams;
+    expect(params.get('posts.is_video')).toBe('eq.true');
+    expect(params.get('posts.visibility')).toBe('eq.public');
+    expect(params.get('select')).not.toContain('media_path');
+  });
+
 it('distinguishes a failed discovery read from a genuinely empty directory', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({}, { status: 403 })).mockResolvedValueOnce(Response.json([])));
   render(<MemoryRouter><ExplorePage /></MemoryRouter>);

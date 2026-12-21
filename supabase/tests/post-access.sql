@@ -40,4 +40,15 @@ do $$ declare removed integer; begin
   if removed <> 1 then raise exception 'Only the unused upload may be removed'; end if;
 end $$;
 select pg_temp.check_count(3);
+-- Publish as the signed-in owner. All inserts share the transaction timestamp.
+insert into storage.objects(bucket_id,name)
+select 'post-media',auth.uid()::text||'/'||gen_random_uuid()||'.jpg' from generate_series(1,24);
+insert into posts(creator_id,caption,visibility,media_path)
+select auth.uid(),'Boundary','public',name from storage.objects o
+where bucket_id='post-media' and public.unpublished_upload(o.name);
+do $$ declare edge record; n integer; begin
+  select * into edge from public.published_feed(auth.uid()) offset 23 limit 1;
+  select count(*) into n from public.published_feed(auth.uid(),edge.created_at,edge.id);
+  if n <> 3 then raise exception 'Lost equal-timestamp rows, second page: %',n; end if;
+end $$;
 rollback;

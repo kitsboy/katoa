@@ -1,6 +1,8 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Compass, MapPin, Search } from 'lucide-react';
+import { FavoritesExport } from '../components/FavoritesExport';
+import { getStorage, STORAGE_KEYS } from '../lib/storage';
 import { Link } from '../components/Link';
 import { PageMeta } from '../components/PageMeta';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -21,7 +23,8 @@ function Discovery() {
   const [params, setParams] = useSearchParams();
   const query = params.get('search') ?? '';
   const [limit, setLimit] = useState(pageSize);
-  const result = useFanRead(loadDiscovery, user?.id);
+  const videos = params.get('videos') === '1';
+  const result = useFanRead(loadDiscovery, videos);
   const entries = useMemo(() => discover(result.data ?? [], query), [result.data, query]);
   function search(value: string) {
     const next = new URLSearchParams(params);
@@ -80,9 +83,17 @@ export function ExplorePage() {
           <h1 id="explore-heading" className="text-4xl sm:text-5xl font-bold font-display tracking-tight">{copy.explore}</h1>
           <p className="mt-3 text-[#c4b8d4] text-lg">{copy.intro}</p>
         </div>
-        <button className="fan-action" aria-pressed={map} onClick={toggleMap}><MapPin size={18} />{t('explore.map')}</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="fan-action aria-pressed:border-violet-300 aria-pressed:bg-violet-400/20" aria-pressed={params.get('videos') === '1'} onClick={() => {
+            const next = new URLSearchParams(params);
+            if (next.get('videos') === '1') next.delete('videos'); else next.set('videos', '1');
+            setParams(next);
+          }}>{t('footer.videoCreators')}</button>
+          <button className="fan-action" aria-pressed={map} onClick={toggleMap}><MapPin size={18} />{t('explore.map')}</button>
+        </div>
       </header>
       {map && <Suspense fallback={<p role="status">{t('explore.loadingMap')}</p>}><ExploreMap /></Suspense>}
+      {getStorage<string[]>(STORAGE_KEYS.exploreFavorites, []).length > 0 && <FavoritesExport />}
       {live ? <Discovery /> : (
         <section className="fan-card p-8 text-center space-y-5">
           <Compass className="mx-auto text-katoa-violet" size={36} />

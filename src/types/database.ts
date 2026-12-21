@@ -37,6 +37,7 @@ export interface Database {
         visibility: 'public' | 'subscribers' | 'ppv';
         price_sats: number;
         media_path: string;
+        is_video: boolean;
         created_at: string;
       }>;
       profiles: TableDef<{
@@ -242,7 +243,7 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       published_feed: {
-        Args: { p_creator: string; p_before?: string };
+        Args: { p_creator: string; p_before?: string; p_before_id?: string };
         Returns: PublishedPost[];
       };
       get_wishlist_by_slug: {

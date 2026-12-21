@@ -61,7 +61,7 @@ function Feed({ creatorId, viewer }: { creatorId: string; viewer?: string }) {
   const { language } = useLanguage();
   const labels = published[language];
   const [posts, setPosts] = useState<PublishedPost[]>([]);
-  const [page, setPage] = useState<{ before?: string }>({});
+  const [page, setPage] = useState<{ before?: string; id?: string }>({});
   const [state, setState] = useState<'loading' | 'error' | 'more' | 'end'>('loading');
   const [commentError, setCommentError] = useState('');
   const hiddenKey = `katoa:hide:${viewer}:${creatorId}`;
@@ -73,7 +73,7 @@ function Feed({ creatorId, viewer }: { creatorId: string; viewer?: string }) {
     let cancelled = false;
     const run = async () => {
       try {
-        const { data, error } = await supabase.rpc('published_feed', { p_creator: creatorId, p_before: page.before });
+        const { data, error } = await supabase.rpc('published_feed', { p_creator: creatorId, p_before: page.before, p_before_id: page.id });
         if (cancelled) return;
         if (error || !data) return setState('error');
         setPosts(previous => page.before ? [...previous, ...data] : data);
@@ -128,7 +128,7 @@ function Feed({ creatorId, viewer }: { creatorId: string; viewer?: string }) {
       </div>
       <div className="text-center py-4" role="status">
         {state === 'loading' ? labels[14] : state === 'end' ? (!posts.length && labels[0]) :
-          <button type="button" className="min-h-12 px-6 rounded-full border border-violet-400/40" onClick={() => { setState('loading'); setPage({ before: posts[posts.length - 1]?.created_at }); }}>{state === 'more' ? labels[8] : labels[2]}</button>}
+          <button type="button" className="min-h-12 px-6 rounded-full border border-violet-400/40" onClick={() => { setState('loading'); setPage({ before: posts[posts.length - 1]?.created_at, id: posts[posts.length - 1]?.id }); }}>{state === 'more' ? labels[8] : labels[2]}</button>}
       </div>
     </>}
   </section>;
