@@ -1,3 +1,11 @@
+## Session — 2026-12-21 · Creator preview, not paid launch (Kimi)
+
+Cam authorized commit and push. PR #3, from 9c11c52: mobile navigation and rates, creator-first profiles, publishing and private storage, fan discovery, demo isolation, signed NIP-05 claims, staged settlement and upgrade migrations. Frontend deployment does not provision Supabase. No wallet activity. Do not set readiness true.
+
+Local verification at 8213435: typecheck, lint, production build, 575 Vitest and 40 Chromium tests green. Browser exercised seven languages × nine display settings and quote refresh. Seven selected migrations ran against a disposable PGlite fixture; this is not full production schema replay. Physical-device behavior unverified.
+
+Next: confirm linked project and backup; rehearse full migrations and storage on staging. Verify creator-only invoice issuance, callbacks, watcher scheduling and device-independent receipt access before launch. Keep SFW; operator approval, genuine creator accounts, moderation process and separately authorized funded checks are outstanding. Grok's reported stash was not in this checkout.
+
 ## Session — 2026-10-23 · PageMode /demo wrap + SW CACHE_NAME-from-build (Buffy M3)
 
 **Done:**

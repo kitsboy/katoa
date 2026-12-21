@@ -6,7 +6,7 @@ import { DemoPage } from '../DemoPage';
 const auth = { user: null as null | { id: string }, canUseDemoAuth: true, signInAsDemo: vi.fn() };
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../../contexts/CurrencyContext', () => ({ CURRENCY_OPTIONS: [], useCurrency: () => ({ satsToDisplay: String, formatPerUnitBitcoinPrice: String }) }));
-vi.mock('../../contexts/LanguageContext', () => ({ languageNames: {}, useLanguage: () => ({}) }));
+vi.mock('../../contexts/LanguageContext', () => ({ languageNames: {}, useLanguage: () => ({ language: 'en' }) }));
 vi.mock('../../components/PageMeta', () => ({ PageMeta: () => null }));
 vi.mock('../../components/DemoCreator', () => ({ DemoTips: () => null, demoAction: '' }));
 vi.mock('../../components/DemoPreviewBadge', () => ({ DemoPreviewBadge: () => null }));
