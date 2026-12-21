@@ -45,7 +45,7 @@ function DemoDashboardEntry() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [status, setStatus] = useState<'idle' | 'opening' | 'failed'>('idle');
-  if (pathname !== '/demo' || loading || !canUseDemoAuth || (user && !isDemoUser)) return null;
+  if (!/^\/demo\/?$/.test(pathname) || loading || !canUseDemoAuth || (user && !isDemoUser)) return null;
   async function open() {
     setStatus('opening');
     try {

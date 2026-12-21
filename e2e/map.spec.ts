@@ -50,7 +50,7 @@ test.describe('explore map', () => {
     await expect(search).toBeFocused();
     await page.getByRole('button', { name: 'Map', exact: true, pressed: true }).click();
     await expect(search).toHaveCount(0);
-    await expect(page).toHaveURL(/\/explore$/);
+    await expect(page).toHaveURL(/\/explore\/?$/);
   });
 
   test('reopening the map offline uses the cached OpenFreeMap style', async ({ page, context }) => {

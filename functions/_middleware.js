@@ -9,6 +9,7 @@ const SKIP_PREFIXES = ['/assets/', '/api/', '/.well-known/']
 // Known client routes (BrowserRouter). Keep in sync with src/App.tsx + sitemap.
 const KNOWN_ROUTES = [
   /^\/$/,
+  /^\/offline\/?$/, // Pages canonicalizes /offline.html during SW precaching.
   /^\/demo\/?$/,
   /^\/demo\/test\/?$/,
   /^\/explore\/?$/,
@@ -60,13 +61,13 @@ function isPageRequest(pathname) {
 const NOT_FOUND_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>404 — Page not found · Katoa</title>
-<style>html,body{margin:0;height:100%;background:#0b141b;color:#e6f2f9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;text-align:center;padding:2rem}
-.code{font-size:5rem;font-weight:800;color:#3bb3e0;line-height:1}h1{font-size:1.4rem;margin:0}
-p{color:#93a9b8;margin:0}a{color:#3bb3e0}</style></head><body>
-<div class="wrap"><div class="code">404</div><h1>Page not found</h1>
+<style>body{margin:0;background:radial-gradient(ellipse at top,#321e4d,#0e0a18 70%);color:#f8f5ff;font:1rem system-ui,sans-serif}
+.wrap{box-sizing:border-box;min-height:100svh;display:grid;place-content:center;justify-items:center;gap:1rem;text-align:center;padding:1.25rem}
+.code{font-size:clamp(5rem,16vw,10rem);font-weight:800;letter-spacing:-.06em;color:#c4abff;line-height:1}h1{font-size:1.75rem;margin:0}
+p{color:#d3c8e3;margin:0}nav{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center}a{display:inline-flex;align-items:center;min-height:48px;padding:0 1rem;border:1px solid #c4abff;border-radius:2rem;color:#f8f5ff;text-decoration:none}a:first-child{background:#14e6ff;color:#12081c;font-weight:700}</style></head><body>
+<main class="wrap"><div class="code">404</div><h1>Page not found</h1>
 <p>That address doesn't exist on Katoa.</p>
-<p><a href="/">← Back to katoa.org</a></p></div></body></html>`
+<nav><a href="/">Back to home</a><a href="/explore">Explore</a></nav></main></body></html>`
 
 export async function onRequest(context) {
   const { request } = context

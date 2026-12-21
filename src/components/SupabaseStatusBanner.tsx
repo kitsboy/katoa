@@ -11,7 +11,7 @@ export function SupabaseStatusBanner() {
   const { language } = useLanguage();
   const { pathname } = useLocation();
   const [message, demo, close] = previewNotice[language];
-  if (!show || isSupabaseConfigured() || pathname === '/demo') return null;
+  if (!show || isSupabaseConfigured() || /^\/demo\/?$/.test(pathname)) return null;
   return (
     <div role="status" className="flex items-center justify-center gap-2 pl-3 pr-1 text-xs sm:text-sm bg-violet-400/10 text-violet-100">
       <span className="text-center">{message}</span>

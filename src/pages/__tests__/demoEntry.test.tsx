@@ -25,6 +25,10 @@ beforeEach(() => {
   auth.canUseDemoAuth = true;
   auth.signInAsDemo.mockReset();
 });
+it('keeps demo entry on the Cloudflare canonical directory URL', () => {
+  open('/demo/');
+  expect(screen.getByRole('button', button)).toBeVisible();
+});
 it('only enters after an explicit successful demo request', async () => {
   auth.signInAsDemo.mockResolvedValue({ error: null });
   open();
