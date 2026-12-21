@@ -33,7 +33,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS transactions_txid_unique
   ON public.transactions (txid)
   WHERE txid IS NOT NULL;
 
--- One implementation of "what does this campaign have raised?"CREATE OR REPLACE FUNCTION public.recompute_funding_totals(p_wishlist_id uuid, p_item_id uuid)
+-- One implementation of "what does this campaign have raised?"
+CREATE OR REPLACE FUNCTION public.recompute_funding_totals(p_wishlist_id uuid, p_item_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
