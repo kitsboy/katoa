@@ -1,40 +1,26 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { ArrowUpRight, X } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
+import { previewNotice } from '../i18n/previewNotice';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { Link } from './Link';
 
-/** Shows once when Supabase is placeholder / misconfigured — avoids silent broken auth. */
 export function SupabaseStatusBanner() {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) setShow(true);
-  }, []);
-
-  if (!show) return null;
-
+  const [show, setShow] = useState(true);
+  const { language } = useLanguage();
+  const { pathname } = useLocation();
+  const [message, demo, close] = previewNotice[language];
+  if (!show || isSupabaseConfigured() || pathname === '/demo') return null;
   return (
-    <div
-      className="bg-amber-500/10 border-b border-amber-500/30 px-3 py-2 text-center text-xs sm:text-sm text-amber-100"
-      role="status"
-    >
-      <span className="inline-flex items-center justify-center gap-2 flex-wrap">
-        <AlertTriangle size={14} className="text-amber-400 shrink-0" aria-hidden />
-        <span>
-          Live database not configured — demo mode available.{' '}
-          <Link href="/auth" className="underline font-semibold text-amber-200">
-            Try demo
-          </Link>{' '}
-          or explore sample wishlists.
-        </span>
-        <button
-          type="button"
-          className="underline text-amber-200/80 min-h-[32px] px-1"
-          onClick={() => setShow(false)}
-        >
-          Dismiss
-        </button>
-      </span>
+    <div role="status" className="flex items-center justify-center gap-2 pl-3 pr-1 text-xs sm:text-sm bg-violet-400/10 text-violet-100">
+      <span className="text-center">{message}</span>
+      <Link href="/demo" className="inline-flex items-center gap-1 min-h-11 font-semibold text-amber-200 shrink-0 underline underline-offset-4">
+        {demo}<ArrowUpRight size={15} aria-hidden />
+      </Link>
+      <button type="button" aria-label={close} className="grid shrink-0 place-items-center min-h-11 min-w-11" onClick={() => setShow(false)}>
+        <X size={17} aria-hidden />
+      </button>
     </div>
   );
 }
