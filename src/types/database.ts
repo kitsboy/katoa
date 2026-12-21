@@ -29,6 +29,16 @@ type TableDef<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
 export interface Database {
   public: {
     Tables: {
+      content_reports: TableDef<{ creator_id: string; post_id: string | null }>;
+      posts: TableDef<{
+        id: string;
+        creator_id: string;
+        caption: string;
+        visibility: 'public' | 'subscribers' | 'ppv';
+        price_sats: number;
+        media_path: string;
+        created_at: string;
+      }>;
       profiles: TableDef<{
         id: string;
         username: string;
@@ -231,6 +241,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      published_feed: {
+        Args: { p_creator: string; p_before?: string };
+        Returns: PublishedPost[];
+      };
       get_wishlist_by_slug: {
         Args: { p_slug: string };
         Returns: Database['public']['Tables']['wishlists']['Row'][];
@@ -245,6 +259,7 @@ export interface Database {
   };
 }
 
+export type PublishedPost = Omit<Database['public']['Tables']['posts']['Row'], 'media_path'> & {media_path: string | null};
 export type Profile = Database['public']['Tables']['profiles']['Row'];
 export type Wishlist = Database['public']['Tables']['wishlists']['Row'];
 export type WishlistItem = Database['public']['Tables']['wishlist_items']['Row'];

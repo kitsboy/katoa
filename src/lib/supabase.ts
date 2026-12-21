@@ -43,7 +43,7 @@ export function isSupabaseConfigured(): boolean {
   // key would still fire DNS-failing queries — require a genuine key too.
   return (
     !supabaseUrl.includes('placeholder') &&
-    supabaseAnonKey.startsWith('eyJ') &&
+    (supabaseAnonKey.startsWith('eyJ') || supabaseAnonKey.startsWith('sb_publishable_')) &&
     supabaseAnonKey.length > 20 &&
     Boolean(import.meta.env.VITE_SUPABASE_URL)
   );

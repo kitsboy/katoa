@@ -12,6 +12,7 @@ export function WishlistRoutePage() {
 
   return (
     <WishlistPage
+      key={slug}
       slug={slug}
       breadcrumbItems={[
         { label: t('nav.explore'), href: '/explore' },

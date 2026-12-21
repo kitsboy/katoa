@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PublishingStudio } from '../components/PublishingStudio';
+import { fanCopy } from '../i18n/fanCopy';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/Button';
 import { SectionHeader } from '../components/SectionHeader';
@@ -186,7 +188,8 @@ function formatSats(sats: number): string {
 export function DashboardPage() {
   const { user, profile, isDemoUser } = useAuth();
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const copy = fanCopy[language];
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -565,7 +568,7 @@ export function DashboardPage() {
   }
 
   const displayName = profile?.username || user?.email?.split('@')[0] || 'creator';
-  const publicProfileHref = `/u/${displayName}`;
+  const publicProfileHref = profile?.username ? `/u/${encodeURIComponent(profile.username)}` : '/settings';
   const initial = displayName[0]?.toUpperCase() || 'K';
   const missingLightning = !profile?.lightning_address;
   const publicProject = projects.find((p) => p.visibility === 'public');
@@ -582,8 +585,8 @@ export function DashboardPage() {
     : projects;
   const ownedWishlists = isDemoUser ? demoOwnedWishlists() : liveOwnedWishlists;
   const supportedFavorites = useMemo(
-    () => resolveStoredFavorites(isDemoUser ? demoOwnedWishlists() : liveOwnedWishlists),
-    [isDemoUser, liveOwnedWishlists],
+    () => isDemoUser ? resolveStoredFavorites(demoOwnedWishlists()) : [],
+    [isDemoUser],
   );
   const isLiveEmpty = !isDemoUser && projects.length === 0 && ownedWishlists.length === 0;
 
@@ -640,10 +643,10 @@ export function DashboardPage() {
                 <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight truncate">
                   @{displayName}
                 </h1>
-                <p className="text-gray-400 text-sm mt-1">{t('dashboard.subtitle')}</p>
+                <p className="text-[#c4b8d4] text-sm mt-1">{t('dashboard.subtitle')}</p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
                   {profile?.lightning_address && (
-                    <p className="text-sm text-gray-500 flex items-center gap-1.5 truncate">
+                    <p className="text-sm text-[#c4b8d4] flex items-center gap-1.5 truncate">
                       <Zap size={12} className="text-bitcoin-orange-400 shrink-0" />
                       {profile.lightning_address}
                     </p>
@@ -651,10 +654,10 @@ export function DashboardPage() {
                   {!isLiveEmpty && (
                     <Link
                       href={publicProfileHref}
-                      className="text-sm text-bitcoin-orange-300 hover:text-bitcoin-orange-200 inline-flex items-center gap-1.5 min-h-[36px]"
+                      className="text-sm text-bitcoin-orange-300 hover:text-bitcoin-orange-200 inline-flex items-center gap-1.5 min-h-12"
                     >
                       <ExternalLink size={14} />
-                      View public profile
+                      {copy.profile}
                     </Link>
                   )}
                 </div>
@@ -677,10 +680,23 @@ export function DashboardPage() {
           </div>
         </header>
 
+        <div className="flex flex-wrap gap-3 mb-6 items-center">
+          <Link href="/" className="inline-flex items-center gap-2 min-h-12 px-4 rounded-xl bg-neon-cyan-500/10 text-neon-cyan-500 font-semibold">
+            <Users size={18} />{copy.home}
+          </Link>
+          <Link href="/explore" className="inline-flex items-center gap-2 min-h-12 px-4 rounded-xl bg-white/5 text-white font-semibold">
+            <Compass size={18} />{copy.explore}
+          </Link>
+        </div>
+        {!isDemoUser && (
+          <div className="mb-8 space-y-3">
+            <PublishingStudio />
+            <p className="text-sm text-[#c4b8d4]">{copy.publish}</p>
+          </div>
+        )}
         {isLiveEmpty ? (
           <LiveEmptyStart
             publicProfileHref={publicProfileHref}
-            favorites={supportedFavorites}
             onCreate={() => setShowCreateModal(true)}
           />
         ) : (
@@ -700,7 +716,6 @@ export function DashboardPage() {
         <nav className="flex flex-wrap gap-2 mb-8" aria-label="Dashboard shortcuts">
           <QuickLink href="/messages" icon={MessageCircle} label={t('dashboard.quick.messages')} />
           <QuickLink href="/templates" icon={LayoutTemplate} label={t('dashboard.quick.templates')} />
-          <QuickLink href="/explore" icon={Compass} label={t('dashboard.quick.explore')} />
           <QuickLink href="/creators" icon={Users} label="Creators" />
           <QuickLink href={publicProfileHref} icon={UserRound} label={t('creator.profile')} />
           <QuickLink href="/nip05" icon={AtSign} label="NIP-05" />
@@ -751,7 +766,7 @@ export function DashboardPage() {
                     className={`min-h-[40px] px-4 rounded-full text-sm font-semibold border transition-colors ${
                       mainTab === id
                         ? 'bg-bitcoin-orange-500/15 border-bitcoin-orange-500/40 text-bitcoin-orange-200'
-                        : 'bg-white/[0.03] border-white/10 text-gray-400 hover:text-white'
+                        : 'bg-white/[0.03] border-white/10 text-[#c4b8d4] hover:text-white'
                     }`}
                   >
                     {label}
@@ -778,7 +793,7 @@ export function DashboardPage() {
               {projects.length > 0 && (
                 <div className="flex flex-col sm:flex-row gap-2 mb-5">
                   <label className="relative flex-1">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#c4b8d4]" />
                     <input
                       value={projectQuery}
                       onChange={(e) => setProjectQuery(e.target.value)}
@@ -789,7 +804,7 @@ export function DashboardPage() {
                   </label>
                   {selectedIds.length > 0 && (
                     <div className="flex flex-wrap gap-2 items-center">
-                      <span className="text-xs text-gray-400">{selectedIds.length} selected</span>
+                      <span className="text-xs text-[#c4b8d4]">{selectedIds.length} selected</span>
                       <Button size="sm" variant="outline" onClick={() => handleBulkVisibility('public')}>
                         Public
                       </Button>
@@ -817,7 +832,7 @@ export function DashboardPage() {
                   />
                 </Card>
               ) : visibleProjects.length === 0 ? (
-                <p className="text-sm text-gray-500 py-8 text-center">No projects match that search.</p>
+                <p className="text-sm text-[#c4b8d4] py-8 text-center">No projects match that search.</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {visibleProjects.map((project) => (
@@ -886,11 +901,11 @@ export function DashboardPage() {
                           <FollowCover src={w.cover_image} fallback={<Gift size={28} className="text-gray-600" />} />
                           <div className="p-4">
                             <VisibilityBadge visibility={w.visibility} />
-                            <p className="text-xs text-gray-500 mt-1.5">{visibilitySentence(w.visibility)}</p>
+                            <p className="text-xs text-[#c4b8d4] mt-1.5">{visibilitySentence(w.visibility)}</p>
                             <h3 className="text-base font-bold text-white mt-2 line-clamp-1">{w.title}</h3>
-                            {w.projectSlug ? <p className="text-sm text-gray-500 mt-1">/{w.projectSlug}</p> : null}
+                            {w.projectSlug ? <p className="text-sm text-[#c4b8d4] mt-1">/{w.projectSlug}</p> : null}
                             {w.total_sats_goal > 0 && (
-                              <p className="text-xs text-gray-400 mt-2">
+                              <p className="text-xs text-[#c4b8d4] mt-2">
                                 {Math.round((w.total_sats_raised / w.total_sats_goal) * 100)}% funded
                               </p>
                             )}
@@ -924,7 +939,7 @@ export function DashboardPage() {
               )}
             </section>
 
-            <YouSupportList favorites={supportedFavorites} />
+            {isDemoUser && <YouSupportList favorites={supportedFavorites} />}
           </div>
 
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24 lg:self-start">
@@ -934,22 +949,22 @@ export function DashboardPage() {
               <p className="text-[10px] font-bold uppercase tracking-wider text-bitcoin-orange-400 mb-2">
                 {t('dashboard.growTitle')}
               </p>
-              <p className="text-sm text-gray-400 leading-relaxed mb-3">{t('dashboard.growBody')}</p>
+              <p className="text-sm text-[#c4b8d4] leading-relaxed mb-3">{t('dashboard.growBody')}</p>
               <div className="flex flex-wrap gap-2">
-                <Link href="/templates" className="text-xs font-semibold text-bitcoin-orange-300 hover:underline min-h-[36px] inline-flex items-center">
+                <Link href="/templates" className="text-xs font-semibold text-bitcoin-orange-300 hover:underline min-h-12 inline-flex items-center">
                   {t('dashboard.quick.templates')} →
                 </Link>
-                <Link href="/creators" className="text-xs font-semibold text-gray-400 hover:underline min-h-[36px] inline-flex items-center">
+                <Link href="/creators" className="text-xs font-semibold text-[#c4b8d4] hover:underline min-h-12 inline-flex items-center">
                   Creator playbook →
                 </Link>
-                <Link href="/explore?videos=1" className="text-xs font-semibold text-gray-400 hover:underline min-h-[36px] inline-flex items-center">
+                <Link href="/explore?videos=1" className="text-xs font-semibold text-[#c4b8d4] hover:underline min-h-12 inline-flex items-center">
                   {t('dashboard.videoHintLink')} →
                 </Link>
               </div>
             </Card>
 
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 px-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#c4b8d4] mb-3 px-1">
                 {t('dashboard.sectionShare')}
               </p>
               <div className="space-y-3">
@@ -991,7 +1006,7 @@ export function DashboardPage() {
               onChange={(e) => setFormData({ ...formData, slug: slugify(e.target.value) })}
               placeholder={t('dashboard.placeholder.slug')}
             />
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-[#c4b8d4] mt-2">
               {t('dashboard.slugHelp').replace('${slug}', formData.slug || 'your-slug')}
             </p>
           </div>
@@ -1050,7 +1065,7 @@ function YouSupportList({ favorites, className = '' }: { favorites: SupportedFav
     <section className={className}>
       <h2 className="font-display text-lg font-bold text-white">You support</h2>
       {favorites.length === 0 ? (
-        <p className="text-sm text-gray-500 mt-1">None yet.</p>
+        <p className="text-sm text-[#c4b8d4] mt-1">None yet.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {favorites.map((item) => (
@@ -1058,7 +1073,7 @@ function YouSupportList({ favorites, className = '' }: { favorites: SupportedFav
               {item.slug ? (
                 <Link
                   href={`/wishlist/${item.slug}`}
-                  className="text-sm text-bitcoin-orange-300 hover:text-bitcoin-orange-200 min-h-[36px] inline-flex items-center"
+                  className="text-sm text-bitcoin-orange-300 hover:text-bitcoin-orange-200 min-h-12 inline-flex items-center"
                 >
                   {item.title}
                 </Link>
@@ -1073,35 +1088,26 @@ function YouSupportList({ favorites, className = '' }: { favorites: SupportedFav
   );
 }
 
-function LiveEmptyStart({
-  publicProfileHref,
-  favorites,
-  onCreate,
-}: {
-  publicProfileHref: string;
-  favorites: SupportedFavorite[];
-  onCreate: () => void;
-}) {
+function LiveEmptyStart({ publicProfileHref, onCreate }: { publicProfileHref: string; onCreate: () => void }) {
+  const { t, language } = useLanguage();
+  const copy = fanCopy[language];
   return (
-    <div className="max-w-md">
-      <p className="text-sm text-gray-400 mb-5">Set up Lightning, add a wishlist, then preview how fans see you.</p>
-      <div className="flex flex-col gap-3">
-        <Link href="/settings" className="w-full">
-          <Button variant="bitcoin" className="w-full">
-            Add Lightning
-          </Button>
-        </Link>
-        <Button variant="outline" className="w-full" onClick={onCreate}>
-          Create wishlist
+    <Card variant="glass" padding="md">
+      <p className="text-[#c4b8d4] mb-5">{copy.setup}</p>
+      <div className="flex flex-wrap gap-4">
+        <Button variant="bitcoin" className="min-h-12" onClick={onCreate}>
+          <Plus size={18} className="mr-2" />{t('dashboard.newProject')}
         </Button>
-        <Link href={publicProfileHref} className="w-full">
-          <Button variant="outline" className="w-full">
-            View public profile
-          </Button>
+        <Link href="/settings" className="inline-flex items-center gap-2 text-neon-cyan-500 min-h-12">
+          <Settings size={18} />{t('dashboard.quick.settings')}
         </Link>
+        {publicProfileHref !== '/settings' && (
+          <Link href={publicProfileHref} className="inline-flex items-center gap-2 text-neon-cyan-500 min-h-12">
+            <ExternalLink size={18} />{copy.profile}
+          </Link>
+        )}
       </div>
-      <YouSupportList favorites={favorites} className="mt-8" />
-    </div>
+    </Card>
   );
 }
 
@@ -1126,6 +1132,7 @@ function CreatorPreviewModal({
   projects: Project[];
   wishlists: OwnedWishlist[];
 }) {
+  const { language } = useLanguage();
   const publicProjects = projects.filter((project) => project.visibility === 'public');
   const hasWallet = Boolean(lightningAddress);
 
@@ -1151,18 +1158,18 @@ function CreatorPreviewModal({
           </div>
           <div className={`mt-4 rounded-xl border p-3 ${hasWallet ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-amber-500/30 bg-amber-500/10'}`}>
             <p className={`text-sm font-bold ${hasWallet ? 'text-emerald-200' : 'text-amber-200'}`}>{hasWallet ? 'Ready to receive support' : 'Wallet still needed before support can work'}</p>
-            <p className="mt-1 text-xs text-gray-400">{hasWallet ? lightningAddress : 'Add a valid Lightning address in Settings. This preview will update live.'}</p>
+            <p className="mt-1 text-xs text-[#c4b8d4]">{hasWallet ? lightningAddress : 'Add a valid Lightning address in Settings. This preview will update live.'}</p>
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-gray-400">What supporters see</h3>
-            <span className="text-xs text-gray-500">{publicProjects.length} public project(s)</span>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#c4b8d4]">What supporters see</h3>
+            <span className="text-xs text-[#c4b8d4]">{publicProjects.length} public project(s)</span>
           </div>
           <div className="grid gap-2">
-            {publicProjects.length > 0 ? publicProjects.map((project) => <div key={project.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><div className="flex items-center justify-between gap-3"><p className="font-bold text-white truncate">{project.title}</p><VisibilityBadge visibility={project.visibility} /></div><p className="mt-1 text-xs text-gray-500 line-clamp-2">{project.description || 'No public description yet.'}</p></div>) : <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-gray-500">Publish a project or wishlist to make this page discoverable.</p>}
-            {wishlists.slice(0, 3).map((wishlist) => <div key={wishlist.id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-3"><p className="font-bold text-white truncate">{wishlist.title}</p><VisibilityBadge visibility={wishlist.visibility} /></div><p className="mt-1 text-xs text-gray-500">{wishlist.total_sats_goal > 0 ? `${formatPreviewSats(wishlist.total_sats_goal)} sats goal` : 'No funding goal yet'}</p></div>)}
+            {publicProjects.length > 0 ? publicProjects.map((project) => <div key={project.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><div className="flex items-center justify-between gap-3"><p className="font-bold text-white truncate">{project.title}</p><VisibilityBadge visibility={project.visibility} /></div><p className="mt-1 text-xs text-[#c4b8d4] line-clamp-2">{project.description || 'No public description yet.'}</p></div>) : <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-[#c4b8d4]">{fanCopy[language].publish}</p>}
+            {wishlists.slice(0, 3).map((wishlist) => <div key={wishlist.id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-3"><p className="font-bold text-white truncate">{wishlist.title}</p><VisibilityBadge visibility={wishlist.visibility} /></div><p className="mt-1 text-xs text-[#c4b8d4]">{wishlist.total_sats_goal > 0 ? `${formatPreviewSats(wishlist.total_sats_goal)} sats goal` : 'No funding goal yet'}</p></div>)}
           </div>
         </div>
 
@@ -1257,7 +1264,7 @@ function ProjectCard({
               <option value="private">Private — link only</option>
               <option value="public">Public — listed on Explore</option>
             </select>
-            <p className="text-xs text-gray-500">{visibilitySentence(editFormData.visibility)}</p>
+            <p className="text-xs text-[#c4b8d4]">{visibilitySentence(editFormData.visibility)}</p>
             <div className="flex gap-2 pt-1">
               <Button onClick={onSaveEdit} variant="bitcoin" className="flex-1" loading={processing}>
                 Save
@@ -1269,12 +1276,12 @@ function ProjectCard({
           </div>
         ) : (
           <>
-            <p className="text-xs text-gray-500 mb-3">{visibilitySentence(project.visibility)}</p>
+            <p className="text-xs text-[#c4b8d4] mb-3">{visibilitySentence(project.visibility)}</p>
             <h3 className="text-lg font-bold text-white mb-1 line-clamp-1">{project.title}</h3>
-            <p className="text-gray-400 text-sm line-clamp-2 leading-relaxed min-h-[2.5rem]">
+            <p className="text-[#c4b8d4] text-sm line-clamp-2 leading-relaxed min-h-[2.5rem]">
               {project.description || t('dashboard.noDescription')}
             </p>
-            <p className="text-xs text-gray-500 mt-3 mb-4">
+            <p className="text-xs text-[#c4b8d4] mt-3 mb-4">
               {project.wishlist_count ?? 0} {t('dashboard.wishlistsCount')}
             </p>
             <div className="flex flex-wrap gap-2">

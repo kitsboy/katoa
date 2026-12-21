@@ -51,7 +51,7 @@ export interface CreatorEngagement {
  * backend (`mode: 'demo'`) the labelled device seam is used, because the preview
  * has no authoritative source.
  */
-export function useCreatorEngagement(posts: CreatorPost[]): CreatorEngagement {
+export function useCreatorEngagement(posts: Pick<CreatorPost, 'id'>[]): CreatorEngagement {
   const { user, profile, loading } = useAuth();
   const mode = useMemo(() => engagementGateMode(), []);
   const [liked, setLiked] = useState<Record<string, boolean>>({});

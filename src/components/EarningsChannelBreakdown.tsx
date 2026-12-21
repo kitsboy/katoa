@@ -73,7 +73,7 @@ export function EarningsChannelBreakdown({
 
   const loading = !isDemo && rows === undefined;
   const unavailable = !isDemo && rows === null;
-  const data: LiveChannelRow[] = isDemo ? DEMO_ROWS : (rows ?? []);
+  const data = useMemo<LiveChannelRow[]>(() => isDemo ? DEMO_ROWS : (rows ?? []), [isDemo, rows]);
 
   const breakdown = useMemo(
     () => buildChannelBreakdown(data, { addresses: { onchain } }),

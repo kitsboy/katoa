@@ -172,7 +172,7 @@ export function PageMeta({
       });
       if (xDefault) xDefault.href = `${SITE_URL}/`;
     };
-  }, [title, description, canonicalPath, absoluteImage, ogVideo, noindex, language]);
+  }, [title, description, canonicalPath, absoluteImage, ogVideo, noindex, language, resolvedOgDescription, resolvedOgTitle]);
 
   return null;
 }
