@@ -1041,11 +1041,10 @@ export function ProjectPage() {
                         Add product from link
                       </Button>
                       <div className="flex gap-2">
-                        <Link href={`/wishlist/${wishlist.slug}`} className="flex-1">
-                          <Button variant="bitcoin" className="w-full min-h-[48px]">
-                            <ExternalLink size={16} className="mr-2" />
-                            View Wishlist
-                          </Button>
+                        <Link href={isDemoUser ? (slug === 'skate-colombia' ? '/demo?wishlist=medellin-skate-park' : slug === 'studio-drops' ? '/demo?wishlist=luna-exclusive-videos' : '/demo') : `/wishlist/${encodeURIComponent(wishlist.slug)}`}
+                          className="flex flex-1 min-h-12 px-3 items-center justify-center rounded-xl bg-orange-300 text-[#190f2d] font-semibold">
+                          <ExternalLink size={16} className="mr-2" aria-hidden />
+                          {isDemoUser ? 'View demo' : 'View wishlist'}
                         </Link>
                         <Button
                           variant="outline"

@@ -200,7 +200,7 @@ export function DemoExperience() {
                     </button>
                   ))}
                 </div>
-                <Link href={`/wishlist/medellin-skate-park`} className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-bitcoin-orange-500 px-5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(247,147,26,0.2)] transition-colors hover:bg-bitcoin-orange-400">
+                <Link href="/demo?wishlist=medellin-skate-park" className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-bitcoin-orange-500 px-5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(247,147,26,0.2)] transition-colors hover:bg-bitcoin-orange-400">
                   Open the sample story
                   <ArrowRight size={17} aria-hidden />
                 </Link>

@@ -7,9 +7,24 @@ test.describe('wishlist template', () => {
     });
   });
 
-  test('subscription tiers sit full-width, not squished in the sidebar', async ({ page }) => {
+  for (const [slug, title] of [
+    ['paul-first-ep', 'Paul — First Independent EP'],
+    ['maria-codes-live', 'Maria Codes — Live Build Series'],
+    ['medellin-skate-park', 'Skateboard Park for Medellín Youth'],
+  ]) {
+    test(`landing sample opens ${slug} inside the demo`, async ({ page }) => {
+      await page.goto('/');
+      await page.locator(`a[href="/demo?wishlist=${slug}"]`).click();
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+      await expect(page.getByText(/Luna films/)).toHaveCount(0);
+      await expect(page.locator('a[href*="?creator="]')).toHaveCount(0);
+      await expect(page.getByText(/Free simulation/)).toBeVisible();
+    });
+  }
+
+  test('subscription tiers sit full-width, not squished in the sidebar', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/wishlist/medellin-skate-park');
+    await page.goto('/demo?wishlist=medellin-skate-park');
 
     await expect(page.getByRole('heading', { name: /Medellín Youth/i })).toBeVisible({
       timeout: 30_000,
@@ -18,7 +33,7 @@ test.describe('wishlist template', () => {
     const subscribeHeading = page.getByRole('heading', { name: /Support skate_colombia/i });
     await expect(subscribeHeading).toBeVisible();
 
-    const buttons = page.getByRole('button', { name: 'Subscribe with Lightning' });
+    const buttons = page.getByRole('button', { name: /^Try .* free$/ });
     await expect(buttons).toHaveCount(3);
 
     const boxes = await Promise.all([0, 1, 2].map((i) => buttons.nth(i).boundingBox()));
@@ -32,16 +47,16 @@ test.describe('wishlist template', () => {
     expect(boxes[2]!.x).toBeGreaterThan(boxes[0]!.x + 240);
 
     await page.screenshot({
-      path: 'test-results/medellin-desktop.png',
+      path: testInfo.outputPath('medellin-desktop.png'),
       fullPage: true,
     });
   });
 
-  test('subscription tiers stack cleanly on a phone viewport', async ({ page }) => {
+  test('subscription tiers stack cleanly on a phone viewport', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/wishlist/medellin-skate-park');
+    await page.goto('/demo?wishlist=medellin-skate-park');
 
-    const buttons = page.getByRole('button', { name: 'Subscribe with Lightning' });
+    const buttons = page.getByRole('button', { name: /^Try .* free$/ });
     await expect(buttons.first()).toBeVisible({ timeout: 30_000 });
     await expect(buttons).toHaveCount(3);
 
@@ -55,8 +70,11 @@ test.describe('wishlist template', () => {
     expect(boxes[2]!.y).toBeGreaterThan(boxes[1]!.y + 80);
 
     await page.screenshot({
-      path: 'test-results/medellin-mobile.png',
+      path: testInfo.outputPath('medellin-mobile.png'),
       fullPage: true,
     });
+    await buttons.nth(1).click();
+    await expect(page.getByText(/You're subscribed.*Patron/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });

@@ -13,8 +13,8 @@
   <circle cx="1000" cy="100" r="200" fill="#F7931A" opacity="0.08"/>
   <circle cx="200" cy="500" r="180" fill="#14E6FF" opacity="0.06"/>
   <text x="80" y="200" font-family="system-ui,sans-serif" font-size="72" font-weight="800" fill="#ffffff">KATOA</text>
-  <text x="80" y="280" font-family="system-ui,sans-serif" font-size="36" fill="#9ca3af">Keep 100% of creator earnings</text>
-  <text x="80" y="360" font-family="system-ui,sans-serif" font-size="28" fill="#F7931A">0% platform fees · Lightning · Nostr</text>
+  <text x="80" y="296" font-family="system-ui,sans-serif" font-size="54" font-weight="700" fill="#f5f3ff">Bitcoin wishlists for creators</text>
+  <text x="80" y="368" font-family="system-ui,sans-serif" font-size="34" fill="#fdba74">Preview a sample project. No real payments.</text>
   <rect x="80" y="420" width="280" height="8" rx="4" fill="url(#accent)"/>
-  <text x="80" y="520" font-family="system-ui,sans-serif" font-size="22" fill="#6b7280">katoa.org · Tips &amp; wishlists for every creator</text>
+  <text x="80" y="520" font-family="system-ui,sans-serif" font-size="28" fill="#cbd5e1">katoa.org</text>
 </svg>

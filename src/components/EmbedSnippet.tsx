@@ -13,8 +13,12 @@ export function EmbedSnippet({
 }) {
   const [copied, setCopied] = useState(false);
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://katoa.org';
-  const url = `${origin}${path.startsWith('/') ? path : `/${path}`}`;
-  const snippet = `<a href="${url}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;background:#F7931A;color:#050509;font-weight:700;text-decoration:none;font-family:system-ui,sans-serif">${title}</a>`;
+  // Only single-segment public routes, never a project editor or account page.
+  if (!/^\/(u|wishlist)\/[^/\\?#\s]+$/.test(path)) return null;
+  const url = new URL(path, origin);
+  if (!/^\/(u|wishlist)\/[^/]+$/.test(url.pathname)) return null;
+  const text = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const snippet = `<a href="${url.href.replace(/&/g, '&amp;')}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;background:#F7931A;color:#050509;font-weight:700;text-decoration:none;font-family:system-ui,sans-serif">${text}</a>`;
 
   async function copy() {
     const r = await copyToClipboard(snippet);

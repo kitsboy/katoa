@@ -17,5 +17,10 @@ test.describe('demo project manage', () => {
     });
     await expect(page.locator('[data-testid="wishlist-card"]').first()).toBeVisible();
     await expect(page.locator('[data-testid="wishlist-card"]')).toHaveCount(5);
+    await page.evaluate(async () => { if (await navigator.serviceWorker?.getRegistration()) await navigator.serviceWorker.ready; });
+    await expect(page.locator('[data-sw-update]')).toHaveCount(0);
+    await page.locator('[data-testid="wishlist-card"] a[href="/demo?wishlist=medellin-skate-park"]').first().click();
+    await expect(page.getByRole('heading', { name: /Medellín Youth/ })).toBeVisible();
+    await expect(page.getByText(/Free simulation/).first()).toBeVisible();
   });
 });

@@ -205,7 +205,7 @@ function AccountSettings() {
   // Overlay edits on the latest server profile. Uploads and auth refreshes
   // should neither discard unrelated drafts nor resubmit stale wallet fields.
   const [draft, setDraft] = useState<Partial<Record<'username' | 'bio' | 'lightning_address' | 'nostr_pubkey', string>>>({});
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState<false | 'taken' | 'failed'>(false);
   const dirty = Object.keys(draft).length > 0;
   const profileForm = {
     username: profile?.username ?? '',
@@ -318,8 +318,8 @@ function AccountSettings() {
       if (error) throw error;
       setDraft({});
       toast(t('success.saved'), 'success');
-    } catch {
-      setSaveFailed(true);
+    } catch (error) {
+      setSaveFailed(draft.username !== undefined && error instanceof Object && 'code' in error && error.code === '23505' ? 'taken' : 'failed');
     } finally {
       setProcessing(false);
     }
@@ -630,7 +630,7 @@ function AccountSettings() {
                       onChange={lightning_address => setDraft({ ...draft, lightning_address })} />
                     <AccountDestination kind="nostr" value={profileForm.nostr_pubkey}
                       onChange={nostr_pubkey => setDraft({ ...draft, nostr_pubkey })} />
-                    {saveFailed && <p role="alert" className="text-red-200">{t('error.updateProfile')}</p>}
+                    {saveFailed && <p role="alert" className="text-red-200">{saveFailed === 'taken' ? c.taken : t('error.updateProfile')}</p>}
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" className="flex-1 min-h-12" loading={processing} disabled={!dirty || nostrBusy}>
                         <Save size={18} aria-hidden className="mr-2" />{saveFailed ? c.retry : t('common.save')}
@@ -834,30 +834,31 @@ function AccountSettings() {
 
                     <div className="p-6 bg-[#160e24] rounded-xl border border-white/10">
                       <p className="text-sm font-bold text-gray-200 mb-3 uppercase tracking-wider">
-                        Public links
+                        {c.publicLinks}
                       </p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-                <RouterLink
-                  to={profileForm.username ? `/u/${encodeURIComponent(profileForm.username)}` : '/explore'}
+                {profile?.username && <RouterLink
+                  to={`/u/${encodeURIComponent(profile.username)}`}
                   className="inline-flex items-center justify-center min-h-12 px-4 rounded-xl border border-white/10 text-sm text-neon-cyan-400 hover:bg-white/5"
                 >
                   <User size={16} className="mr-2" />
-                  Public profile {profileForm.username ? `/u/${profileForm.username}` : ''}
-                </RouterLink>
+                  {c.publicProfile} /u/{profile.username}
+                </RouterLink>}
                 <RouterLink
                   to="/nip05"
                   className="inline-flex items-center justify-center min-h-12 px-4 rounded-xl border border-white/10 text-sm text-gray-300 hover:bg-white/5"
                 >
-                  NIP-05 claim
+                  {c.claim}
                 </RouterLink>
                 <RouterLink
                   to="/messages"
                   className="inline-flex items-center justify-center min-h-12 px-4 rounded-xl border border-white/10 text-sm text-gray-300 hover:bg-white/5"
                 >
                   <MessageCircle size={16} className="mr-2" />
-                  Messages
+                  {t('nav.messages')}
                 </RouterLink>
               </div>
+                      {dirty && <p className="mt-2 text-sm text-amber-200">{c.savedLinks}</p>}
                     </div>
 
                     <div className="p-6 bg-[#160e24] rounded-xl border border-white/10">
@@ -998,11 +999,9 @@ function AccountSettings() {
                         <p className="text-[#c4b8d4]">Create, edit, and track all your wishlists and campaigns</p>
                       </div>
                     </div>
-                    <Link href="/dashboard">
-                      <Button className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 font-black text-lg py-6 shadow-[0_0_30px_rgba(6,182,212,0.3)]">
-                        <LayoutDashboard size={28} className="mr-3" />
-                        Open Dashboard
-                      </Button>
+                    <Link href="/dashboard" className="flex items-center justify-center rounded-xl w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 font-black text-lg py-6 shadow-[0_0_30px_rgba(6,182,212,0.3)]">
+                      <LayoutDashboard size={28} className="mr-3" aria-hidden />
+                      {c.openDashboard}
                     </Link>
                   </div>
                 </div>

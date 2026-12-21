@@ -4,12 +4,17 @@ import { test, expect } from '@playwright/test';
  * Smoke: /messages opt-in UI is present and usable without NIP-07.
  */
 test.describe('/messages opt-in', () => {
-  test('shows private messages page with opt-in checkbox', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('katoa_changelog_seen', JSON.stringify('1.1.0')));
     await page.goto('/messages');
+    await expect(page.getByRole('status').filter({ hasText: 'Install a Nostr extension' })).toBeVisible();
+  });
 
+  test('shows private messages page with opt-in checkbox', async ({ page }) => {
     const optIn = page.getByTestId('messages-opt-in');
     await expect(optIn).toBeVisible({ timeout: 20_000 });
-    await page.waitForLoadState('networkidle');
+    const compose = page.getByRole('form', { name: 'Compose message' });
+    await expect(compose).toHaveCount(0);
     await expect(optIn).not.toBeChecked();
 
     // Page title (h1) — English default
@@ -20,24 +25,25 @@ test.describe('/messages opt-in', () => {
     await expect(optIn).toBeChecked();
 
     // Compose area appears when opted in
-    await expect(page.getByLabel(/recipient/i)).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByLabel(/^message$/i)).toBeVisible();
+    await expect(compose.getByLabel(/recipient/i)).toBeVisible();
+    await expect(compose.getByLabel(/^message$/i)).toBeVisible();
+    await expect(compose.getByRole('button', { name: 'Send' })).toBeDisabled();
 
     // Toggle off again
     await optIn.uncheck();
     await expect(optIn).not.toBeChecked();
+    await expect(compose).toHaveCount(0);
   });
 
   test('opt-in control is keyboard reachable', async ({ page }) => {
-    await page.goto('/messages');
     const optIn = page.getByTestId('messages-opt-in');
     await expect(optIn).toBeVisible({ timeout: 20_000 });
-    // Wait for the page to settle first: focusing mid-hydration was a race that
-    // lost the keypress under parallel load (the assertions below are unchanged).
-    await page.waitForLoadState('networkidle');
     await optIn.focus();
     await expect(optIn).toBeFocused();
     await page.keyboard.press('Space');
     await expect(optIn).toBeChecked();
+    await page.reload();
+    await expect(optIn).toBeChecked();
+    await expect(page.getByText(/Install a Nostr extension to use chat/i)).toBeVisible();
   });
 });

@@ -21,11 +21,11 @@ vi.mock('../../lib/supabase', () => ({
 
 import { OnboardingChecklist } from '../OnboardingChecklist';
 
-function wrap() {
+function wrap(projectSlug?: string, onCreateProject = vi.fn()) {
   return render(
     <LanguageProvider>
       <MemoryRouter>
-        <OnboardingChecklist variant="dark" />
+        <OnboardingChecklist variant="dark" projectSlug={projectSlug} onCreateProject={onCreateProject} />
       </MemoryRouter>
     </LanguageProvider>
   );
@@ -44,14 +44,28 @@ describe('OnboardingChecklist', () => {
   });
 
   it('shows the creator launch path in order and keeps sharing on the public profile', () => {
-    wrap();
+    wrap('first-project');
     const hrefs = screen.getAllByRole('link').map((el) => el.getAttribute('href'));
     expect(hrefs).not.toContain('/explore');
     expect(hrefs).toContain('/settings');
-    expect(hrefs).toContain('/project');
-    expect(hrefs).toContain('/dashboard');
+    expect(hrefs).toContain('/project/first-project');
+    expect(hrefs).not.toContain('/project');
     expect(screen.getByText('Publish your profile')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /share/i })).toBeInTheDocument();
+  });
+
+  it('opens project creation when there is no project yet', () => {
+    const create = vi.fn();
+    wrap(undefined, create);
+    fireEvent.click(screen.getByRole('button', { name: /create project/i }));
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it('does not share a local demo account', () => {
+    auth.isDemoUser = true;
+    wrap('skate-colombia');
+    expect(screen.queryByRole('button', { name: /share/i })).toBeNull();
+    expect(screen.getByRole('link', { name: /sample profile/i })).toHaveAttribute('href', '/demo?creator=luna_vip');
   });
 
   it('completes share when the share control is clicked without native share', () => {

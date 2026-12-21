@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const STORIES = [
-  { id: '1', href: '/wishlist/medellin-skate-park' },
+  { id: '1', href: '/demo?wishlist=medellin-skate-park' },
   { id: '2', href: '/creators' },
   { id: '3', href: '/templates?vertical=meals' },
 ] as const;

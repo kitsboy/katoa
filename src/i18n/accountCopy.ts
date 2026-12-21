@@ -2,6 +2,13 @@ import type { Language } from '../contexts/LanguageContext';
 
 export const accountCopy = {
   "en": {
+    "handleHint": "Your username is public. If it’s unavailable, we’ll assign one you can change in Settings.",
+    "taken": "That username is taken. Choose another.",
+    "publicLinks": "Public links",
+    "publicProfile": "Public profile",
+    "claim": "Claim NIP-05",
+    "savedLinks": "This link opens your saved profile. Save changes before leaving.",
+    "openDashboard": "Open Dashboard",
     "welcome": "Welcome back",
     "create": "Create your creator account",
     "intro": "Add your wallet later in Settings. Katoa does not KYC you.",
@@ -55,6 +62,13 @@ export const accountCopy = {
     "silent": "Silent payments"
   },
   "es": {
+    "handleHint": "Tu nombre de usuario es público. Si no está disponible, te asignaremos uno que puedes cambiar en Ajustes.",
+    "taken": "Ese nombre de usuario ya está en uso. Elige otro.",
+    "publicLinks": "Enlaces públicos",
+    "publicProfile": "Perfil público",
+    "claim": "Solicitar NIP-05",
+    "savedLinks": "Este enlace abre tu perfil guardado. Guarda los cambios antes de salir.",
+    "openDashboard": "Abrir panel",
     "welcome": "Qué gusto verte",
     "create": "Crea tu cuenta de creador",
     "intro": "Añade tu cartera después en Ajustes. Katoa no exige KYC.",
@@ -108,6 +122,13 @@ export const accountCopy = {
     "silent": "Pagos silenciosos"
   },
   "pt": {
+    "handleHint": "Seu nome de usuário é público. Se estiver indisponível, vamos atribuir outro que você pode alterar nas configurações.",
+    "taken": "Esse nome de usuário já está em uso. Escolha outro.",
+    "publicLinks": "Links públicos",
+    "publicProfile": "Perfil público",
+    "claim": "Solicitar NIP-05",
+    "savedLinks": "Este link abre seu perfil salvo. Salve as alterações antes de sair.",
+    "openDashboard": "Abrir painel",
     "welcome": "Boas-vindas de volta",
     "create": "Crie sua conta de criador",
     "intro": "Adicione sua carteira depois nas configurações. A Katoa não exige KYC.",
@@ -161,6 +182,13 @@ export const accountCopy = {
     "silent": "Pagamentos silenciosos"
   },
   "fr": {
+    "handleHint": "Votre nom d’utilisateur est public. S’il est indisponible, nous vous en attribuerons un autre, modifiable dans les paramètres.",
+    "taken": "Ce nom d’utilisateur est déjà pris. Choisissez-en un autre.",
+    "publicLinks": "Liens publics",
+    "publicProfile": "Profil public",
+    "claim": "Demander un identifiant NIP-05",
+    "savedLinks": "Ce lien ouvre votre profil enregistré. Enregistrez vos modifications avant de partir.",
+    "openDashboard": "Ouvrir le tableau de bord",
     "welcome": "Bon retour",
     "create": "Créez votre compte créateur",
     "intro": "Ajoutez votre portefeuille plus tard dans les réglages. Katoa ne demande pas de KYC.",
@@ -214,6 +242,13 @@ export const accountCopy = {
     "silent": "Paiements silencieux"
   },
   "de": {
+    "handleHint": "Dein Benutzername ist öffentlich. Ist er nicht verfügbar, vergeben wir einen, den du in den Einstellungen ändern kannst.",
+    "taken": "Dieser Benutzername ist vergeben. Wähle einen anderen.",
+    "publicLinks": "Öffentliche Links",
+    "publicProfile": "Öffentliches Profil",
+    "claim": "NIP-05 beantragen",
+    "savedLinks": "Dieser Link öffnet dein gespeichertes Profil. Speichere Änderungen, bevor du die Seite verlässt.",
+    "openDashboard": "Dashboard öffnen",
     "welcome": "Willkommen zurück",
     "create": "Erstelle dein Creator-Konto",
     "intro": "Füge dein Wallet später in den Einstellungen hinzu. Katoa verlangt kein KYC.",
@@ -267,6 +302,13 @@ export const accountCopy = {
     "silent": "Stille Zahlungen"
   },
   "ja": {
+    "handleHint": "ユーザー名は公開されます。使用できない場合は別の名前が割り当てられ、設定で変更できます。",
+    "taken": "このユーザー名は使用中です。別の名前を選んでください。",
+    "publicLinks": "公開リンク",
+    "publicProfile": "公開プロフィール",
+    "claim": "NIP-05 を申請",
+    "savedLinks": "このリンクは保存済みのプロフィールを開きます。移動する前に変更を保存してください。",
+    "openDashboard": "ダッシュボードを開く",
     "welcome": "おかえりなさい",
     "create": "クリエイターアカウントを作成",
     "intro": "ウォレットは後で設定から追加できます。Katoaでは本人確認は不要です。",
@@ -320,6 +362,13 @@ export const accountCopy = {
     "silent": "サイレントペイメント"
   },
   "zh": {
+    "handleHint": "用户名将公开显示。如果该名称不可用，我们会分配一个新名称，你可以在设置中更改。",
+    "taken": "此用户名已被占用，请换一个。",
+    "publicLinks": "公开链接",
+    "publicProfile": "公开个人资料",
+    "claim": "申请 NIP-05",
+    "savedLinks": "此链接会打开已保存的个人资料。请在离开前保存更改。",
+    "openDashboard": "打开控制面板",
     "welcome": "欢迎回来",
     "create": "创建创作者账号",
     "intro": "稍后可在设置中添加钱包。Katoa 不要求实名认证。",

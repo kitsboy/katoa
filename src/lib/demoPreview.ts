@@ -19,7 +19,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     shortLabel: 'Medellín skate park',
     description: 'A visual project story with milestones, equipment, and community outcomes.',
     slug: 'medellin-skate-park',
-    href: '/wishlist/medellin-skate-park',
+    href: '/demo?wishlist=medellin-skate-park',
   },
   {
     id: 'creator',
@@ -27,7 +27,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     shortLabel: 'Luna video collection',
     description: 'A media-first creator world with posts, drops, and a clear support goal.',
     slug: 'luna-exclusive-videos',
-    href: '/wishlist/luna-exclusive-videos',
+    href: '/demo?wishlist=luna-exclusive-videos',
   },
   {
     id: 'music',
@@ -35,7 +35,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     shortLabel: 'Paul’s first EP',
     description: 'A recording journey broken into practical gear and studio milestones.',
     slug: 'paul-first-ep',
-    href: '/wishlist/paul-first-ep',
+    href: '/demo?wishlist=paul-first-ep',
   },
 ];
 

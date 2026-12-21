@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -21,7 +21,7 @@ function initialMode(search: string): Mode {
   const params = new URLSearchParams(search);
   if (params.get('recovery') === '1') return authCallbackError(search) ? 'request' : 'change';
   const mode = params.get('mode');
-  if (mode === 'signup' || mode === 'signin') return mode;
+  if (mode === 'signup' || mode === 'signin' || mode === 'request') return mode;
   try { return sessionStorage.getItem(STORAGE_KEYS.authTab) === 'signup' ? 'signup' : 'signin'; }
   catch { return 'signin'; }
 }
@@ -45,7 +45,7 @@ export function AuthPage() {
   const { t, language } = useLanguage();
   const c = accountCopy[language];
   const { signUp, signIn, signInWithGoogle, signInWithNostr, session, loading, isDemoUser } = useAuth();
-  const [mode, setMode] = useState(() => initialMode(search));
+  const mode = initialMode(search);
   const [busy, setBusy] = useState<'email' | 'Google' | 'Nostr' | null>(null);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
@@ -61,17 +61,27 @@ export function AuthPage() {
   const strength = signup || change ? getPasswordStrength(password) : null;
   const blocked = loading || !!busy;
 
-  function switchMode(next: Mode) {
-    setMode(next);
-    setVisible(false);
-    setPassword('');
+  const switchMode = useCallback((next: Exclude<Mode, 'change'>) => {
+    const params = new URLSearchParams(search);
+    params.delete('recovery');
+    params.set('mode', next);
+    navigate({ pathname: '/auth', search: params.toString() }, { replace: true });
     setError(null);
     setNotice(null);
-  }
+  }, [navigate, search]);
+
+  useEffect(() => {
+    setVisible(false);
+    setPassword('');
+    setError(previous => mode === 'request' && previous === 'expired' ? previous : null);
+    setNotice(previous => mode === 'signin' && previous === 'confirm' ? previous : null);
+  }, [mode]);
 
   useEffect(() => {
     if (!authCallbackError(search) && !authCallbackError(hash.slice(1))) return;
     const clean = new URLSearchParams(search);
+    if (clean.get('recovery') === '1') clean.set('mode', 'request');
+    setError('failed');
     for (const key of ['error', 'error_code', 'error_description', 'code', 'recovery']) clean.delete(key);
     navigate({ pathname: '/auth', search: clean.toString(), hash: '' }, { replace: true });
   }, [search, hash, navigate]);
@@ -92,7 +102,7 @@ export function AuthPage() {
     } else if (session) {
       navigate(postAuthPath(search), { replace: true });
     }
-  }, [session, isDemoUser, loading, busy, change, navigate, search, hash]);
+  }, [session, isDemoUser, loading, busy, change, navigate, search, hash, switchMode]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -122,7 +132,7 @@ export function AuthPage() {
         if (signup && (!username.trim() || password.length < 8)) throw new Error();
         const result = signup ? await signUp(email.trim(), password, username.trim()) : await signIn(email.trim(), password);
         if (result.error) throw result.error;
-        if (signup) {
+        if (signup && 'needsConfirmation' in result && result.needsConfirmation) {
           switchMode('signin');
           setNotice('confirm');
         }
@@ -168,6 +178,7 @@ export function AuthPage() {
           {loading ? <p role="status">{t('common.loading')}</p> : (
             <>
               {signup && <p className="mt-2 text-sm text-[#c4b8d4]">{c.intro}</p>}
+              {signup && <p className="mt-2 text-sm text-[#c4b8d4]">{c.handleHint}</p>}
               {change && <p className="mt-2 text-sm text-[#c4b8d4]">{session?.user.email}</p>}
               {!change && !request && (
                 <div className="mt-5 flex rounded-xl bg-[#080510] p-1">

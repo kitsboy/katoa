@@ -1,49 +1,14 @@
+import { ArrowUpRight, Zap } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { Link } from './Link';
 
-export function LandingTrustBar() {
+export function LandingTrustBar({ status }: { status: string }) {
   const { t } = useLanguage();
-
-  const highlights = [
-    {
-      value: '0%',
-      labelKey: 'trust.fees',
-      tipKey: 'trust.tip.fees',
-    },
-    {
-      value: '<3s',
-      labelKey: 'trust.payout',
-      tipKey: 'trust.tip.payout',
-    },
-    {
-      value: '195+',
-      labelKey: 'trust.countries',
-      tipKey: 'trust.tip.countries',
-    },
-    {
-      value: '100%',
-      labelKey: 'trust.earnings',
-      tipKey: 'trust.tip.earnings',
-    },
-  ];
-
   return (
-    <section className="lp-trust" aria-label={t('trust.aria')}>
-      <div className="lp-container">
-        <div className="lp-trust-grid">
-          {highlights.map((item) => (
-            <div
-              key={item.labelKey}
-              className="lp-trust-item"
-              aria-label={`${item.value} ${t(item.labelKey)}`}
-              data-tip={t(item.tipKey)}
-              data-tip-title={item.value}
-            >
-              <span className="lp-trust-value">{item.value}</span>
-              <span className="lp-trust-label">{t(item.labelKey)}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+    <div className="lp-container edition-info">
+      <Link href="/roadmap"><Zap size={18} aria-hidden />{status}<ArrowUpRight size={16} aria-hidden /></Link>
+      <Link href="/pricing">{t('nav.route.pricing')}<ArrowUpRight size={16} aria-hidden /></Link>
+      <Link href="/comparison">{t('home.cta.compare')}<ArrowUpRight size={16} aria-hidden /></Link>
+    </div>
   );
 }

@@ -51,6 +51,7 @@ import { PaymentAuditPanel } from '../components/PaymentAuditPanel';
 import { getStorage, setStorage, STORAGE_KEYS } from '../lib/storage';
 import { fetchLiveEarnings } from '../lib/earnings';
 import { DEMO_USER_ID } from '../lib/demoAuth';
+import { dashboardProfileHref, SAMPLE_PROFILE } from '../lib/dashboardLinks';
 import { mockWishlists } from '../data/mockWishlists';
 import { createPaymentHealth } from '../lib/paymentHealth';
 
@@ -568,11 +569,10 @@ export function DashboardPage() {
   }
 
   const displayName = profile?.username || user?.email?.split('@')[0] || 'creator';
-  const publicProfileHref = profile?.username ? `/u/${encodeURIComponent(profile.username)}` : '/settings';
+  const publicProfileHref = dashboardProfileHref(isDemoUser, profile?.username);
   const initial = displayName[0]?.toUpperCase() || 'K';
   const missingLightning = !profile?.lightning_address;
-  const publicProject = projects.find((p) => p.visibility === 'public');
-  const embedPath = publicProject ? `/project/${publicProject.slug}` : publicProfileHref;
+  const projectSlug = projects.find(project => project.slug?.trim())?.slug;
 
   const q = projectQuery.trim().toLowerCase();
   const visibleProjects = q
@@ -657,7 +657,7 @@ export function DashboardPage() {
                       className="text-sm text-bitcoin-orange-300 hover:text-bitcoin-orange-200 inline-flex items-center gap-1.5 min-h-12"
                     >
                       <ExternalLink size={14} />
-                      {copy.profile}
+                      {isDemoUser ? 'View sample profile' : copy.profile}
                     </Link>
                   )}
                 </div>
@@ -717,7 +717,7 @@ export function DashboardPage() {
           <QuickLink href="/messages" icon={MessageCircle} label={t('dashboard.quick.messages')} />
           <QuickLink href="/templates" icon={LayoutTemplate} label={t('dashboard.quick.templates')} />
           <QuickLink href="/creators" icon={Users} label="Creators" />
-          <QuickLink href={publicProfileHref} icon={UserRound} label={t('creator.profile')} />
+          <QuickLink href={publicProfileHref} icon={UserRound} label={isDemoUser ? 'Sample profile' : t('creator.profile')} />
           <QuickLink href="/nip05" icon={AtSign} label="NIP-05" />
           <QuickLink href="/settings" icon={Wallet} label="Wallet" />
         </nav>
@@ -943,7 +943,7 @@ export function DashboardPage() {
           </div>
 
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24 lg:self-start">
-            <OnboardingChecklist variant="dark" />
+            <OnboardingChecklist key={user?.id} variant="dark" projectSlug={projectSlug} onCreateProject={() => setShowCreateModal(true)} />
 
             <Card variant="glass" className="p-5">
               <p className="text-[10px] font-bold uppercase tracking-wider text-bitcoin-orange-400 mb-2">
@@ -963,15 +963,15 @@ export function DashboardPage() {
               </div>
             </Card>
 
-            <div>
+            {!isDemoUser && <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#c4b8d4] mb-3 px-1">
                 {t('dashboard.sectionShare')}
               </p>
               <div className="space-y-3">
                 <ReferralLinkGenerator campaign={displayName} />
-                <EmbedSnippet path={embedPath} title={`Support ${displayName} on KATOA — 0% fees`} />
+                {profile?.username && <EmbedSnippet path={publicProfileHref} title={`Support ${displayName} on KATOA`} />}
               </div>
-            </div>
+            </div>}
           </aside>
         </div>
           </>
@@ -1174,7 +1174,7 @@ function CreatorPreviewModal({
         </div>
 
         <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
-          <Link href={publicProfileHref} className="w-full"><Button variant="bitcoin" className="w-full min-h-[48px]"><ExternalLink size={16} className="mr-2" />Open public profile</Button></Link>
+          <Link href={publicProfileHref} className="w-full"><Button variant="bitcoin" className="w-full min-h-[48px]"><ExternalLink size={16} className="mr-2" />{publicProfileHref === SAMPLE_PROFILE ? 'Open sample profile' : 'Open public profile'}</Button></Link>
           <Button type="button" variant="outline" onClick={onClose} className="w-full min-h-[44px]">Back to editing</Button>
         </div>
       </div>
