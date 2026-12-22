@@ -140,8 +140,10 @@ function ExplorePreload() {
   return null;
 }
 
+const FanHome = lazy(() => import('./pages/FanHome'));
+
 function AppShell() {
-  const { isDemoUser } = useAuth();
+  const { isDemoUser, user, loading } = useAuth();
   const { t } = useLanguage();
   return (
     <>
@@ -150,15 +152,14 @@ function AppShell() {
       </a>
       <Navbar />
       <div className="app-below-nav">
-      <SupabaseStatusBanner />
-      {isDemoUser && <DemoBanner />}
+      {isDemoUser ? <DemoBanner /> : <SupabaseStatusBanner />}
       <ExplorePreload />
       <RouteAnnouncer />
       <main id="main" tabIndex={-1} className="outline-none">
         <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<RouteTransition><HomePage /></RouteTransition>} />
+              <Route path="/" element={<RouteTransition>{loading ? <PageLoader /> : user && !isDemoUser ? <FanHome /> : <HomePage />}</RouteTransition>} />
               <Route path="/explore" element={<RouteTransition><ExplorePage /></RouteTransition>} />
               <Route path="/wishlist/:slug" element={<RouteTransition><WishlistRoutePage /></RouteTransition>} />
               <Route path="/wishlist" element={<Navigate to="/explore" replace />} />

@@ -5,6 +5,9 @@ import { DemoPreviewBadge } from './DemoPreviewBadge';
 import { ContentCanvas } from './ContentCanvas';
 import { loadStudioDraft, loadStudioVersions, saveStudioDraft, saveStudioVersion, type StudioDraft } from '../lib/contentStudio';
 
+// Publishing is independent of project drafts and version history.
+export { PublishingStudio } from './PublishingStudio';
+
 export interface StudioCardItem {
   id: string;
   title: string;

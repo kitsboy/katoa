@@ -1,8 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-key';
+// A public key can outlive the database. Opt in only after the project,
+// migrations, storage and login have been verified in this environment.
+const ready = import.meta.env.VITE_KATOA_BACKEND_READY === 'true' && import.meta.env.VITE_DEMO_MODE !== 'true';
+const supabaseUrl = (ready && import.meta.env.VITE_SUPABASE_URL) || 'https://placeholder.supabase.co';
+const supabaseAnonKey = (ready && import.meta.env.VITE_SUPABASE_ANON_KEY) || 'placeholder-key';
 
 if (import.meta.env.DEV && (supabaseUrl.includes('placeholder') || supabaseAnonKey === 'placeholder-key')) {
   console.warn('[KATOA] Supabase is using placeholder config — set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local');
@@ -43,7 +46,7 @@ export function isSupabaseConfigured(): boolean {
   // key would still fire DNS-failing queries — require a genuine key too.
   return (
     !supabaseUrl.includes('placeholder') &&
-    supabaseAnonKey.startsWith('eyJ') &&
+    (supabaseAnonKey.startsWith('eyJ') || supabaseAnonKey.startsWith('sb_publishable_')) &&
     supabaseAnonKey.length > 20 &&
     Boolean(import.meta.env.VITE_SUPABASE_URL)
   );

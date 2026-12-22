@@ -3,6 +3,7 @@ import { Check, Circle } from 'lucide-react';
 import { Link } from './Link';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { dashboardProfileHref } from '../lib/dashboardLinks';
 import { getStorage, STORAGE_KEYS } from '../lib/storage';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
@@ -12,9 +13,9 @@ interface ChecklistItem {
   href: string;
 }
 
-function loadProgress(): Record<string, boolean> {
+function loadProgress(key: string): Record<string, boolean> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.onboardingChecklist);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -33,17 +34,23 @@ function demoProfileIsPublished(): boolean {
   return projects.some((project) => project.visibility === 'public');
 }
 
-export function OnboardingChecklist({ variant = 'landing' }: { variant?: 'landing' | 'dark' }) {
+export function OnboardingChecklist({ variant = 'landing', projectSlug, onCreateProject }: {
+  variant?: 'landing' | 'dark';
+  projectSlug?: string;
+  onCreateProject: () => void;
+}) {
   const { t } = useLanguage();
   const { user, profile, isDemoUser } = useAuth();
-  const [checked, setChecked] = useState<Record<string, boolean>>(loadProgress);
+  const progressKey = isDemoUser ? `${STORAGE_KEYS.onboardingChecklist}:demo` : STORAGE_KEYS.onboardingChecklist;
+  const [checked, setChecked] = useState(() => loadProgress(progressKey));
   const dark = variant === 'dark';
-  const publicHref = profile?.username ? `/u/${profile.username}` : '/dashboard';
+  const publicHref = dashboardProfileHref(isDemoUser, profile?.username);
+  const projectHref = projectSlug ? `/project/${encodeURIComponent(projectSlug)}` : '';
 
   const items: ChecklistItem[] = [
     { id: 'wallet', labelKey: 'onboarding.item.wallet', href: '/settings' },
-    { id: 'wishlist', labelKey: 'onboarding.item.wishlist', href: '/project' },
-    { id: 'publish', labelKey: 'onboarding.item.publish', href: '/dashboard' },
+    { id: 'wishlist', labelKey: 'onboarding.item.wishlist', href: projectHref },
+    { id: 'publish', labelKey: 'onboarding.item.publish', href: projectHref },
     { id: 'share', labelKey: 'onboarding.item.share', href: publicHref },
   ];
 
@@ -90,8 +97,8 @@ export function OnboardingChecklist({ variant = 'landing' }: { variant?: 'landin
   }, [user, profile?.lightning_address, isDemoUser]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.onboardingChecklist, JSON.stringify(checked));
-  }, [checked]);
+    localStorage.setItem(progressKey, JSON.stringify(checked));
+  }, [checked, progressKey]);
 
   const completedCount = items.filter((item) => checked[item.id]).length;
   const allDone = completedCount === items.length;
@@ -129,9 +136,9 @@ export function OnboardingChecklist({ variant = 'landing' }: { variant?: 'landin
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-300">100% ready</p>
-            <h2 className="mt-1 text-lg font-bold text-white">You’re ready to share</h2>
-            <p className="mt-1 text-sm leading-relaxed text-gray-300">Wallet, wishlist, public profile, and share link are all set.</p>
-            <Link href={publicHref} className="mt-3 inline-flex min-h-[40px] items-center rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 text-sm font-bold text-emerald-200">View public profile →</Link>
+            <h2 className="mt-1 text-lg font-bold text-white">{isDemoUser ? 'Demo checklist complete' : 'You’re ready to share'}</h2>
+            {!isDemoUser && <p className="mt-1 text-sm leading-relaxed text-gray-300">Wallet, wishlist, public profile, and share link are all set.</p>}
+            <Link href={publicHref} className="mt-3 inline-flex min-h-[40px] items-center rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 text-sm font-bold text-emerald-200">{isDemoUser ? 'View sample profile' : 'View public profile'} →</Link>
           </div>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Creator launch progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
@@ -204,9 +211,13 @@ export function OnboardingChecklist({ variant = 'landing' }: { variant?: 'landin
                       : `lp-onboarding-label ${isChecked ? 'lp-onboarding-label--done' : ''}`
                   }
                 >
-                  {item.id === 'publish' ? 'Publish your profile' : t(item.labelKey)}
+                  {item.id === 'share' && isDemoUser ? 'Preview a sample profile' : item.id === 'publish' ? 'Publish your profile' : t(item.labelKey)}
                 </span>
-                {!isChecked && item.id === 'share' ? (
+                {!isChecked && !item.href ? (
+                  <button type="button" onClick={onCreateProject} className="text-sm font-semibold text-neon-cyan-400 min-h-[44px]">
+                    {item.id === 'wishlist' ? 'Create project' : 'Start project'} →
+                  </button>
+                ) : !isChecked && item.id === 'share' && !isDemoUser && profile?.username ? (
                   <button
                     type="button"
                     onClick={() => void handleShare()}
@@ -219,7 +230,7 @@ export function OnboardingChecklist({ variant = 'landing' }: { variant?: 'landin
                     href={item.href}
                     className={dark ? 'text-sm font-semibold text-neon-cyan-400 shrink-0 min-h-[36px] inline-flex items-center' : 'lp-onboarding-link shrink-0'}
                   >
-                    {t('common.go')} →
+                    {isDemoUser && item.id === 'share' ? 'Sample profile' : t('common.go')} →
                   </Link>
                 ) : null}
               </div>

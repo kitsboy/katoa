@@ -115,7 +115,7 @@ export function MediaCard({
             previewing && canPreview ? 'opacity-0' : 'opacity-100'
           }`}
           loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : 'auto'}
+          {...(priority ? { fetchpriority: 'high' } : {})}
           decoding="async"
           onError={() => setImageFailed(true)}
         />

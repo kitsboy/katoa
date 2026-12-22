@@ -23,8 +23,8 @@ const chapters: StoryChapter[] = [
     eyebrow: '01 · Discover',
     title: 'Start with a story, not a blank grid.',
     description: 'Supporters see the person, the place, and the reason before they ever see a payment button.',
-    imageUrl: '/images/mock/pexels-2a6bfc8ddf.jpeg',
-    videoUrl: 'https://videos.pexels.com/video-files/9724317/9724317-sd_480_360_30fps.mp4',
+    imageUrl: '/reels/skate0.webp',
+    videoUrl: '/reels/skate.mp4',
     detail: 'A strong cover, short story, location, and visible goal create context in seconds.',
     outcome: 'Clear context',
   },
@@ -33,7 +33,7 @@ const chapters: StoryChapter[] = [
     eyebrow: '02 · Choose',
     title: 'Turn a big goal into visible steps.',
     description: 'Each wishlist item explains what support unlocks, so people can choose a meaningful next step.',
-    imageUrl: '/images/mock/pexels-0627eaa705.jpeg',
+    imageUrl: '/reels/skate1.webp',
     detail: 'Progress bars, item detail, media, and updates make the goal feel tangible rather than abstract.',
     outcome: 'Tangible impact',
   },
@@ -42,7 +42,7 @@ const chapters: StoryChapter[] = [
     eyebrow: '03 · Support',
     title: 'Make the next action obvious.',
     description: 'One focused call to action keeps the experience calm while trust details stay close at hand.',
-    imageUrl: '/images/mock/pexels-5e89e84d08.jpeg',
+    imageUrl: '/reels/paul0.webp',
     detail: 'The demo shows the checkout, wallet, proof, and confirmation language without claiming a live settlement.',
     outcome: 'Confident action',
   },
@@ -200,7 +200,7 @@ export function DemoExperience() {
                     </button>
                   ))}
                 </div>
-                <Link href={`/wishlist/medellin-skate-park`} className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-bitcoin-orange-500 px-5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(247,147,26,0.2)] transition-colors hover:bg-bitcoin-orange-400">
+                <Link href="/demo?wishlist=medellin-skate-park" className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-bitcoin-orange-500 px-5 text-sm font-bold text-white shadow-[0_12px_32px_rgba(247,147,26,0.2)] transition-colors hover:bg-bitcoin-orange-400">
                   Open the sample story
                   <ArrowRight size={17} aria-hidden />
                 </Link>

@@ -4,7 +4,7 @@ import { Link } from './Link';
 import { useLanguage } from '../contexts/LanguageContext';
 import { FooterBitcoinStrip } from './FooterBitcoinStrip';
 import { FooterJobsStrip } from './FooterJobsStrip';
-import { SectionHeader } from './SectionHeader';
+import s from './Navigation.module.css';
 import { ContributorsWall } from './ContributorsWall';
 import { DonateQRModal } from './DonateQRModal';
 import {
@@ -22,6 +22,7 @@ import {
   ExternalLink,
   BookOpen,
   Shield,
+  Rss,
 } from 'lucide-react';
 import { APP_VERSION_FULL, APP_BUILT_AT } from '../generated/app-version';
 import { lightningQrData } from '../lib/qr';
@@ -47,6 +48,41 @@ function BlocksIcon({ size = 16, className = '' }: { size?: number; className?: 
   return <Shield size={size} className={className} />;
 }
 
+const sections = [
+  { title: 'footer.company', links: [
+    ['/about', 'footer.about'],
+    ['/pricing', 'footer.pricing'],
+    ['/contact', 'footer.contact'],
+    ['/comparison', 'nav.comparison'],
+    ['/press', 'footer.press'],
+    ['/meetup', 'footer.meetup'],
+    ['/nip05', 'footer.nip05'],
+  ] },
+  { title: 'footer.product', links: [
+    ['/explore', 'nav.explore'],
+    ['/explore?videos=1', 'footer.videoCreators'],
+    ['/templates', 'nav.templates'],
+    ['/dashboard', 'nav.dashboard'],
+    ['/messages', 'nav.messages'],
+    ['/faq', 'nav.faq'],
+    ['/roadmap', 'nav.roadmap'],
+    ['/auth?mode=signin', 'common.signIn'],
+  ] },
+  { title: 'footer.creators', links: [
+    ['/creators', 'footer.creators'],
+    ['/creators/guidelines', 'footer.guidelines'],
+    ['/case-studies', 'footer.caseStudies'],
+    ['/pitch', 'nav.route.pitch'],
+  ] },
+  { title: 'footer.legal', links: [
+    ['/security', 'nav.security'],
+    ['/security/bounty', 'footer.bounty'],
+    ['/verify', 'trust.release.eyebrow'],
+    ['/terms', 'footer.terms'],
+    ['/privacy', 'footer.privacy'],
+  ] },
+] as const;
+
 export function Footer() {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -67,219 +103,60 @@ export function Footer() {
 
   return (
     <>
-      <footer className="site-footer relative mt-auto overflow-hidden">
+      <footer className={`site-footer mt-auto ${s.footer}`}>
         <div className="site-footer-break" aria-hidden />
-        {/* Ambient glow */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#160e24] via-[#1c1230] to-[#0e0a18] pointer-events-none" />
-        <div className="absolute -top-32 left-1/4 w-96 h-96 bg-bitcoin-orange-500/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -top-20 right-1/4 w-72 h-72 bg-neon-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
-
         <FooterBitcoinStrip />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 mb-8">
-            {/* Brand */}
-            <div className="lg:col-span-3">
-              <Link href="/" className="inline-flex items-center gap-3 mb-5 group">
-                <img
-                  src="/logo2.png" style={{ objectFit: "cover" }}
-                  alt="KATOA"
-                  className="w-11 h-11 rounded-full ring-2 ring-bitcoin-orange-500/30 group-hover:ring-neon-cyan-500/50 transition-all"
-                />
-                <div>
-                  <span className="text-xl font-display font-black bg-gradient-to-r from-bitcoin-orange-400 via-amber-300 to-neon-cyan-400 bg-clip-text text-transparent">
-                    KATOA
-                  </span>
-                  <p className="text-[10px] font-mono text-gray-500 tracking-widest uppercase">{t('footer.acronym')}</p>
-                </div>
+        <div className={s.inner}>
+          <div className={s.identity}>
+            <div>
+              <Link href="/" className={s.wordmark}>
+                <img src="/logo2.png" width={40} height={40} alt="" />
+                <span>KATOA<small>{t('footer.acronym')}</small></span>
               </Link>
-
-              <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                {t('footer.tagline')}. {t('footer.movement')}
-              </p>
-
-              <div className="flex flex-wrap gap-2 mb-6">
-                <a
-                  href="https://x.com/give_bit"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/5 border border-white/10 hover:border-neon-cyan-500/40 hover:bg-neon-cyan-500/10 transition-all group"
-                  aria-label="Twitter"
-                >
-                  <Twitter size={20} className="text-gray-400 group-hover:text-neon-cyan-400" />
-                </a>
-                <a
-                  href="https://github.com/kitsboy/katoa"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/5 border border-white/10 hover:border-white/30 hover:bg-white/10 transition-all group"
-                  aria-label="GitHub"
-                >
-                  <Github size={20} className="text-gray-400 group-hover:text-white" />
-                </a>
-                <a
-                  href="mailto:hello@giveabit.io"
-                  className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/5 border border-white/10 hover:border-bitcoin-orange-500/40 hover:bg-bitcoin-orange-500/10 transition-all group"
-                  aria-label="Email"
-                >
-                  <Mail size={20} className="text-gray-400 group-hover:text-bitcoin-orange-400" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setShowDonation(true)}
-                  className="flex items-center gap-2 px-4 h-11 rounded-xl bg-gradient-to-r from-bitcoin-orange-500/20 to-amber-600/20 border border-bitcoin-orange-500/30 hover:border-bitcoin-orange-500/60 text-bitcoin-orange-400 text-sm font-semibold transition-all"
-                >
-                  <Bitcoin size={18} />
-                  {t('footer.donateSats')}
-                </button>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2 flex items-center gap-1.5">
-                  <Zap size={12} className="text-neon-cyan-500" />
-                  {t('footer.apis')}
-                </p>
-                <ul className="space-y-2">
-                  {apiLinks.map((item) => (
-                    <li key={item.label}>
-                      <a
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-xs text-gray-400 hover:text-neon-cyan-400 transition-colors group"
-                      >
-                        <item.icon size={14} className="text-gray-600 group-hover:text-neon-cyan-500" />
-                        <span className="flex-1">{item.label}</span>
-                        <ExternalLink size={10} className="opacity-0 group-hover:opacity-100" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p>{t('footer.tagline')} · {t('footer.movement')}</p>
             </div>
-
-            {/* Nav — rebalanced: 6 of 12 columns so links stop squishing */}
-            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-6 sm:gap-8">
-              <div>
-                <SectionHeader size="sm" title={t('footer.company')} />
-                <ul className="space-y-1 sm:space-y-1.5">
-                  <FooterLink href="/about">{t('footer.about')}</FooterLink>
-                  <FooterLink href="/pricing">{t('footer.pricing')}</FooterLink>
-                  <FooterLink href="/contact">{t('footer.contact')}</FooterLink>
-                  <FooterLink href="/comparison">{t('nav.comparison')}</FooterLink>
-                  <FooterLink href="/press">{t('footer.press')}</FooterLink>
-                  <FooterLink href="/meetup">{t('footer.meetup')}</FooterLink>
-                  <FooterLink href="/nip05">{t('footer.nip05')}</FooterLink>
-                </ul>
-              </div>
-              <div>
-                <SectionHeader size="sm" title={t('footer.product')} />
-                <ul className="space-y-1 sm:space-y-1.5">
-                  <FooterLink href="/explore">{t('nav.explore')}</FooterLink>
-                  <FooterLink href="/explore?videos=1">{t('footer.videoCreators')}</FooterLink>
-                  <FooterLink href="/templates">{t('nav.templates')}</FooterLink>
-                  <FooterLink href="/dashboard">{t('nav.dashboard')}</FooterLink>
-                  <FooterLink href="/messages">{t('nav.messages')}</FooterLink>
-                  <FooterLink href="/faq">{t('nav.faq')}</FooterLink>
-                  <FooterLink href="/roadmap">{t('nav.roadmap')}</FooterLink>
-                  <FooterLink href="/auth">{t('common.signIn')}</FooterLink>
-                </ul>
-              </div>
-              <div>
-                <SectionHeader size="sm" title={t('footer.creators')} />
-                <ul className="space-y-1 sm:space-y-1.5">
-                  <FooterLink href="/creators">{t('footer.creators')}</FooterLink>
-                  <FooterLink href="/creators/guidelines">{t('footer.guidelines')}</FooterLink>
-                  <FooterLink href="/case-studies">{t('footer.caseStudies')}</FooterLink>
-                  <FooterLink href="/pitch">{t('nav.route.pitch')}</FooterLink>
-                </ul>
-              </div>
-              <div className="col-span-2 sm:col-span-3">
-                <SectionHeader size="sm" title={t('footer.legal')} />
-                <ul className="flex flex-wrap gap-x-6 gap-y-1">
-                  <FooterLink href="/security">{t('nav.security')}</FooterLink>
-                  <FooterLink href="/security/bounty">{t('footer.bounty')}</FooterLink>
-                  <FooterLink href="/verify">{t('trust.release.eyebrow')}</FooterLink>
-                  <FooterLink href="/terms">{t('footer.terms')}</FooterLink>
-                  <FooterLink href="/privacy">{t('footer.privacy')}</FooterLink>
-                </ul>
-                <p className="mt-3 text-[11px] leading-relaxed text-gray-400">
-                  No cookies. We use self-hosted, cookie-less analytics. Nothing to consent to.
-                </p>
-              </div>
-            </div>
-
-            {/* Jobs — compact one-row strip instead of a full job-board grid */}
-            <div className="lg:col-span-3">
-              <FooterJobsStrip />
-            </div>
-          </div>
-
-          {/* Contributors — compact one-row strip above the bottom bar */}
-          <div className="mb-8">
-            <SectionHeader size="sm" title={t('footer.contributors')} />
-            <ContributorsWall compact />
-          </div>
-
-          {/* Bottom bar */}
-          <div className="pt-8 border-t border-white/10">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-2 text-xs text-gray-500">
-                <span>&copy; {new Date().getFullYear()} KATOA (katoa.org)</span>
-                <span className="hidden sm:inline text-gray-700">·</span>
-                <span
-                  className="font-mono text-[10px] text-gray-500"
-                  title={`Built ${APP_BUILT_AT}`}
-                >
-                  {APP_VERSION_FULL}
-                </span>
-                <span className="hidden sm:inline text-gray-700">·</span>
-                <a
-                  href="https://giveabit.io"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-500 hover:text-neon-cyan-400 transition-colors"
-                >
-                  {t('footer.giveABit')}
-                </a>
-                <a
-                  href="https://github.com/kitsboy/katoa"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 hover:border-white/25 hover:bg-white/10 transition-all text-gray-400 hover:text-white"
-                  aria-label="KATOA on GitHub — MIT License"
-                >
-                  <Github size={14} />
-                  <span className="font-mono text-[10px] tracking-wide">MIT</span>
-                </a>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowDonation(!showDonation)}
-                aria-label={t('footer.donateSats')}
-                aria-expanded={showDonation}
-                className="flex items-center gap-2 text-sm text-gray-400 hover:text-bitcoin-orange-400 transition-colors group"
-              >
-                <span>{t('footer.madeWith')}</span>
-                <Heart size={18} className="text-bitcoin-orange-500 fill-bitcoin-orange-500 group-hover:animate-pulse" />
-                <span>{t('footer.and')}</span>
-                <Bitcoin size={18} className="text-bitcoin-orange-500" />
-                <span className="text-gray-600">·</span>
-                <span className="font-mono text-neon-cyan-500/80">₿ FOSS</span>
+            <div className={s.social}>
+              <Link href="https://x.com/give_bit" aria-label="X · @give_bit" title="X · @give_bit"><Twitter size={19} aria-hidden /></Link>
+              <Link href="https://github.com/kitsboy/katoa" aria-label="KATOA · GitHub" title="KATOA · GitHub"><Github size={19} aria-hidden /></Link>
+              <a href="mailto:hello@giveabit.io" aria-label="hello@giveabit.io" title="hello@giveabit.io"><Mail size={19} aria-hidden /></a>
+              <a href="/feed.xml" aria-label="RSS" title="RSS"><Rss size={18} aria-hidden /></a>
+              <button type="button" onClick={() => setShowDonation(true)} aria-haspopup="dialog">
+                <Bitcoin size={18} aria-hidden />{t('footer.donateSats')}
               </button>
-              <a
-                href="/feed.xml"
-                className="inline-flex items-center gap-1 rounded-full border border-orange-400/40 bg-orange-400/10 px-2 py-0.5 text-[10px] font-semibold text-orange-300 hover:bg-orange-400/20"
-                title="Subscribe via RSS"
-                aria-label="Subscribe via RSS"
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M6.18 17.82a2.18 2.18 0 1 0 0 4.36 2.18 2.18 0 0 0 0-4.36zM4 4.44v3.6C12.9 8.04 20 15.1 20 24h3.6C23.6 14.6 13.4 4.44 4 4.44zM4 10.1v3.6c5.7 0 10.3 4.6 10.3 10.3h3.6C17.9 14.9 9.1 10.1 4 10.1z" />
-                </svg>
-                RSS
-              </a>
             </div>
+          </div>
+          <div className={s.directory}>
+            {sections.map(({ title, links }) => (
+              <nav aria-label={t(title)} key={title}>
+                <h2>{t(title)}</h2>
+                <ul>
+                  {links.map(([href, key]) => <li key={href}><Link href={href}>{t(key)}</Link></li>)}
+                </ul>
+              </nav>
+            ))}
+          </div>
+          <div className={s.community}>
+            <div>
+              <h2>{t('footer.apis')}</h2>
+              {apiLinks.map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href}><Icon size={16} /><span>{label}</span><ExternalLink size={13} aria-hidden /></Link>
+              ))}
+            </div>
+            <div><FooterJobsStrip /></div>
+            <div><h2>{t('footer.contributors')}</h2><ContributorsWall compact /></div>
+          </div>
+          <section className={s.harbour}>
+            <h2>{t('security.safeHarbour.title')}</h2>
+            <p>{t('security.safeHarbour.body')}</p>
+          </section>
+          <div className={s.colophon}>
+            <span>© {new Date().getFullYear()} KATOA (katoa.org)</span>
+            <span className="font-mono" title={APP_BUILT_AT}>{APP_VERSION_FULL}</span>
+            <Link href="https://github.com/kitsboy/katoa"><Github size={16} aria-hidden /> MIT</Link>
+            <Link href="https://giveabit.io">{t('footer.giveABit')} <ExternalLink size={14} aria-hidden /></Link>
+            <button type="button" onClick={() => setShowDonation(true)} aria-label={t('footer.donateSats')} aria-haspopup="dialog">
+              {t('footer.madeWith')} <Heart size={16} aria-hidden /> {t('footer.and')} <Bitcoin size={16} aria-hidden /> · FOSS
+            </button>
           </div>
         </div>
       </footer>
@@ -377,19 +254,5 @@ export function Footer() {
         />
       )}
     </>
-  );
-}
-
-function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <li>
-      <Link
-        href={href}
-        className="text-gray-200 hover:text-neon-cyan-300 text-sm transition-colors duration-200 inline-flex items-center gap-1 group min-h-[44px] sm:min-h-0"
-      >
-        <span className="w-0 group-hover:w-1.5 h-px bg-neon-cyan-500 transition-all duration-200" />
-        {children}
-      </Link>
-    </li>
   );
 }

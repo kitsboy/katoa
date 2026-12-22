@@ -33,7 +33,8 @@ function resolveInitialLanguage(): Language {
   const urlLang = new URLSearchParams(window.location.search).get('lang');
   if (urlLang && isValidLanguage(urlLang)) return urlLang;
 
-  const saved = localStorage.getItem('katoa-language') || localStorage.getItem('bitwish-language');
+  let saved: string | null = null;
+  try { saved = localStorage.getItem('katoa-language') || localStorage.getItem('bitwish-language'); } catch { /* Storage is optional. */ }
   if (saved && isValidLanguage(saved)) return saved;
 
   const navLang = navigator.language?.split('-')[0]?.toLowerCase();
@@ -4982,7 +4983,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(resolveInitialLanguage);
 
   useEffect(() => {
-    localStorage.setItem('katoa-language', language);
+    try { localStorage.setItem('katoa-language', language); } catch { /* Keep tab preference. */ }
     document.documentElement.lang = language;
   }, [language]);
 
@@ -4994,6 +4995,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   const setLanguage = (lang: Language) => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', lang);
+      window.history.replaceState(window.history.state, '', url);
+    }
     setLanguageState(lang);
   };
 

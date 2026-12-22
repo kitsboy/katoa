@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, asRow, isSupabaseConfigured } from '../lib/supabase';
 import { nostrService } from '../lib/nostr';
@@ -35,7 +35,7 @@ interface AuthContextType {
   profile: Profile | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, username: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, username: string) => Promise<{ error: Error | null; needsConfirmation?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signInWithNostr: () => Promise<{ error: Error | null }>;
@@ -49,12 +49,41 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function ensureProfile(user: User, current: () => boolean) {
+  async function read() {
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (error) throw error;
+    const row = asRow<Profile>(data);
+    if (row && row.id !== user.id) throw new Error('Unexpected profile');
+    return row;
+  }
+
+  const existing = await read();
+  if (existing) return existing;
+  // Only the signup handle is public. Never infer it from an email or provider name.
+  const provider = user.app_metadata?.provider;
+  const requested = !provider || provider === 'email' ? user.user_metadata?.username : undefined;
+  const preferred = typeof requested === 'string' && !/[@/\\]/.test(requested) ? requested.trim() : '';
+  for (let attempt = 0; attempt < 3 && current(); attempt++) {
+    const username = attempt === 0 && preferred ? preferred : `creator_${crypto.randomUUID().slice(0, 8)}`;
+    const { error } = await supabase.from('profiles').insert({ id: user.id, username });
+    if (error && error.code !== '23505') throw error;
+    if (!current()) return null;
+    // A unique violation may be another tab creating this same account.
+    const row = await read();
+    if (row || !error) return row;
+  }
+  return null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isDemoUser, setIsDemoUser] = useState(false);
+  const owner = useRef<string | null>(null);
+  const revision = useRef(0);
 
   function activateDemoSession() {
     const demoUser = {
@@ -75,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    if (isDemoSessionActive()) {
+    if (canUseDemoAuth() && isDemoSessionActive()) {
       activateDemoSession();
       return;
     }
@@ -87,77 +116,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        loadProfile(session.user.id);
-      } else {
-        setLoading(false);
-      }
+    // Supabase emits INITIAL_SESSION too; a second getSession can race sign-out.
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (!active) return;
+      const account = next?.user ?? null;
+      setSession(next);
+      setUser(account);
+      if (account && account.id === owner.current) return;
+      owner.current = account?.id ?? null;
+      revision.current++;
+      setProfile(null);
+      setLoading(!!account);
     });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      (async () => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          await loadProfile(session.user.id);
-        } else {
-          setProfile(null);
-          setLoading(false);
-        }
-      })();
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      owner.current = null;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  async function loadProfile(userId: string) {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (data) {
-        setProfile(asRow<Profile>(data));
-      } else {
-        console.warn('No profile found for user:', userId);
-        setProfile(null);
-      }
-    } catch (error) {
-      console.error('Error loading profile:', error);
-      setProfile(null);
-    } finally {
-      setLoading(false);
-    }
-  }
+  // Run outside the auth callback lock. Keep drafts mounted during token refreshes.
+  useEffect(() => {
+    if (!user || isDemoUser || owner.current !== user.id) return;
+    const ticket = ++revision.current;
+    let cancelled = false;
+    const current = () => !cancelled && revision.current === ticket;
+    ensureProfile(user, current).then(row => {
+      if (current()) setProfile(row);
+    }).catch(() => {
+      // Keep any previously confirmed profile on transient refresh errors.
+    }).finally(() => {
+      if (current()) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [user, isDemoUser]);
 
   async function signUp(email: string, password: string, username: string) {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: { username: username.trim() },
+          emailRedirectTo: googleRedirectTo(window.location.origin, window.location.search),
+        },
       });
 
       if (error) throw error;
 
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: data.user.id,
-            username,
-          });
-
-        if (profileError) throw profileError;
-      }
-
-      return { error: null };
+      return { error: null, needsConfirmation: !data.session };
     } catch (error) {
       return { error: error as Error };
     }
@@ -165,16 +173,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signIn(email: string, password: string) {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) throw error;
-
-      if (data.user) {
-        await loadProfile(data.user.id);
-      }
 
       return { error: null };
     } catch (error) {
@@ -230,8 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!isSupabaseConfigured()) {
         throw new Error('Secure Nostr login is unavailable until the KATOA auth function is deployed.');
       }
-      const result = await signInWithNostrChallenge();
-      if (result.userId) await loadProfile(result.userId);
+      await signInWithNostrChallenge();
       return { error: null };
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -266,20 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lightning_address: nostrProfile.lud16 || nostrProfile.lud06 || profile?.lightning_address || null,
       };
 
-      if (isDemoUser) {
-        setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
-        return { error: null };
-      }
-
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', user.id);
-
-      if (error) throw error;
-
-      await loadProfile(user.id);
-      return { error: null };
+      return updateProfile(updates);
     } catch (error) {
       return { error: error as Error };
     }
@@ -297,21 +287,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const { error } = await supabase
+      if (owner.current !== user.id) throw new Error('Session changed');
+      const ticket = revision.current;
+      const { data, error } = await supabase
         .from('profiles')
         .update(updates)
         .eq('id', user.id)
-        .select();
+        .select().single();
 
-      if (error) {
-        console.error('Supabase update error:', error);
-        throw error;
-      }
-
-      await loadProfile(user.id);
+      if (error) throw error;
+      const row = asRow<Profile>(data);
+      if (owner.current !== user.id || ticket !== revision.current || row?.id !== user.id) throw new Error('Profile changed');
+      revision.current++;
+      setProfile(row);
       return { error: null };
     } catch (error) {
-      console.error('Update profile error:', error);
       return { error: error as Error };
     }
   }

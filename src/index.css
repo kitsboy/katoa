@@ -5,6 +5,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep shared navigation, dialogs and form controls usable on touch screens. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-block: 6rem; }
+:where(a, button, [role="button"], summary) { touch-action: manipulation; }
+:where(button, [role="button"]) { -webkit-user-select: none; user-select: none; }
+:where(a, button, summary, [tabindex], input, select, textarea):focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 3px;
+}
+:where(h1, h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
+:where(p, li, label) { text-wrap: pretty; }
+:where(dialog, [role="dialog"]) { overscroll-behavior: contain; }
+:where(input, select, textarea) { scroll-margin-block: 6rem; }
+@media (pointer: coarse) {
+  html :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: max(16px, 1rem); }
+  :where(button:not(:disabled), a[href], summary):active { opacity: .82; }
+}
+@media (forced-colors: active) {
+  :where(button, input, select, textarea) { border: 1px solid ButtonText; }
+}
+
 /* CF cache-bust marker (kept in production CSS to mint a new hashed asset URL) */
 html[data-katoa-build="2026-08-24-night-jewel"] {
   --katoa-css-rev: 4;

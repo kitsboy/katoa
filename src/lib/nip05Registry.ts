@@ -1,14 +1,5 @@
-/**
- * NIP-05 registry rules for `/.well-known/nostr.json`.
- *
- * The file is generated at build time (see `scripts/generate-nip05.ts`) from the
- * committed platform identity plus live `profiles.username` → `profiles.nostr_pubkey`
- * state. Everything here is pure so the rules are testable without a build.
- *
- * NIP-05 says "this domain maps this name to this key". It is not KYC, so the
- * registry records the mapping and nothing more.
- */
-
+/** Only platform identities belong in the static fallback. Creator mappings
+ * require a verified claim and are resolved at request time, not from profiles. */
 export interface NostrJson {
   names: Record<string, string>;
   relays: Record<string, string[]>;
@@ -37,20 +28,40 @@ const NIP05_NAME = /^[a-z0-9\-_.]+$/;
 
 /** NIP-05 local part: lowercase, 1-63 characters, no spaces or punctuation beyond - _ . */
 export function isValidNip05Name(name: string): boolean {
-  return NIP05_NAME.test(name) && name.length <= 63;
+  return typeof name === 'string' && NIP05_NAME.test(name) && name.length <= 63 && !(name in Object.prototype);
 }
 
 export function isHexPubkey(value: string): boolean {
-  return HEX_PUBKEY.test(value);
+  return typeof value === 'string' && HEX_PUBKEY.test(value);
 }
 
 export function isReservedNip05Name(name: string): boolean {
   return (RESERVED_NIP05_NAMES as readonly string[]).includes(name);
 }
 
+export const PLATFORM_KEY = '8d4ae39ad6906e272e778772253b59b9ae8712871043807f4655960fec0e4420';
+
+export function officialRegistry(): NostrJson {
+  return { names: { _: PLATFORM_KEY, katoa: PLATFORM_KEY }, relays: { [PLATFORM_KEY]: [...NIP05_RELAYS] } };
+}
+
+export function claimTemplate(name: string, owner: string, pubkey: string) {
+  return {
+    kind: 27235,
+    created_at: Math.floor(Date.now() / 1000),
+    pubkey,
+    content: '',
+    tags: [
+      ['u', 'https://katoa.org/.well-known/nostr.json'], ['method', 'POST'],
+      ['claim', `${name}@katoa.org`], ['account', owner],
+    ],
+  };
+}
+
 export interface ProfileClaim {
   username: string | null;
   nostr_pubkey: string | null;
+  source?: 'verified_nip05_claim';
 }
 
 export interface RegistryBuild {
@@ -103,6 +114,10 @@ export function buildNip05Registry(
       continue;
     }
 
+    if (profile.source !== 'verified_nip05_claim') {
+      skipped.push({ username, reason: 'no verified NIP-05 claim' });
+      continue;
+    }
     names[username] = pubkey;
     relays[pubkey] = relays[pubkey] ?? [...NIP05_RELAYS];
     fromProfiles.push(username);

@@ -49,17 +49,7 @@ CREATE POLICY "Likes are public to read"
 DROP POLICY IF EXISTS "Users like as themselves" ON public.post_likes;
 CREATE POLICY "Users like as themselves"  ON public.post_likes FOR INSERT
   TO authenticated
-  WITH CHECK (
-    auth.uid() = user_id
-    AND CASE
-      WHEN (SELECT COUNT(*) FROM public.post_comments
-            WHERE user_id = auth.uid() AND created_at > NOW() - INTERVAL '1 second'
-      ) >= 1 THEN RAISE_EXCEPTION 'Too many likes right now; wait a moment and try again.'
-      WHEN (SELECT COUNT(*) FROM public.post_comments
-            WHERE user_id = auth.uid() AND created_at > NOW() - INTERVAL '10 minutes'
-      ) >= 60 THEN RAISE_EXCEPTION 'Too many likes lately; wait before liking again.'
-    END
-  );
+  WITH CHECK (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Users remove their own like" ON public.post_likes;
 CREATE POLICY "Users remove their own like"
@@ -91,17 +81,7 @@ CREATE POLICY "Comments are public to read"
 DROP POLICY IF EXISTS "Users comment as themselves" ON public.post_comments;
 CREATE POLICY "Users comment as themselves"  ON public.post_comments FOR INSERT
   TO authenticated
-  WITH CHECK (
-    auth.uid() = user_id
-    AND CASE
-      WHEN (SELECT COUNT(*) FROM public.post_comments
-            WHERE user_id = auth.uid() AND created_at > NOW() - INTERVAL '1 second'
-      ) >= 1 THEN RAISE_EXCEPTION 'Too many comments right now; wait a moment and try again.'
-      WHEN (SELECT COUNT(*) FROM public.post_comments
-            WHERE user_id = auth.uid() AND created_at > NOW() - INTERVAL '10 minutes'
-      ) >= 60 THEN RAISE_EXCEPTION 'Too many comments lately; wait before posting again.'
-    END
-  );
+  WITH CHECK (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Users delete their own comment" ON public.post_comments;
 CREATE POLICY "Users delete their own comment"
@@ -116,6 +96,7 @@ CREATE TABLE IF NOT EXISTS public.post_unlocks (
   price_sats bigint NOT NULL,
   status text NOT NULL DEFAULT 'pending',
   invoice_id text,
+  expires_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, post_key),
@@ -212,7 +193,9 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  PERFORM public.engagement_rate_limit(NEW.user_id);
+  IF (SELECT count(*) FROM public.post_likes WHERE user_id=NEW.user_id AND created_at > now()-interval '10 minutes') >= 60 THEN
+    RAISE EXCEPTION 'Too many likes lately; wait before liking again.';
+  END IF;
   RETURN NEW;
 END;
 $$;
@@ -232,14 +215,6 @@ CREATE TRIGGER trg_limit_like_rate
 -- No INSERT/UPDATE/DELETE policy on purpose: only the webhook, on the service
 -- role, can activate a paid unlock. A browser-writable unlock would be a paywall
 -- bypass, exactly like a browser-writable subscription.
-
--- Expired unlocks never become paid again.
-DROP POLICY IF EXISTS "Expired unlocks stay expired" ON public.post_unlocks;
-CREATE POLICY "Expired unlocks stay expired"
-  ON public.post_unlocks FOR UPDATE
-  TO authenticated
-  USING (status = 'expired')
-  WITH CHECK (status = 'expired');
 
 -- Only the fan can read their own unlocks, and only active/pending ones are.
 CREATE OR REPLACE VIEW public.post_unlocks_for_user AS
@@ -279,9 +254,5 @@ CREATE POLICY "Fans can only read, never write"
 -- can activate, refund or expire a paid unlock.
 GRANT INSERT, UPDATE, DELETE ON public.post_unlocks TO service_role;
 GRANT SELECT ON public.post_unlocks TO service_role;
-GRANT USAGE ON public.post_unlocks_id_seq TO service_role;
-GRANT EXECUTE ON FUNCTION public.trigger_post_unlocks_updated_at() TO service_role;
 GRANT EXECUTE ON FUNCTION public.expire_pending_unlocks() TO service_role;
-GRANT EXECUTE ON FUNCTION public.post_unlocks_for_user() TO service_role;
 GRANT EXECUTE ON FUNCTION public.engagement_rate_limit(uuid) TO service_role;
-

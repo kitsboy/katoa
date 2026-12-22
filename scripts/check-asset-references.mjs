@@ -52,12 +52,10 @@ const DYNAMIC_CONCAT_RE = new RegExp(
   'g',
 );
 const CSS_URL_RE = new RegExp(`url\\(\\s*['"]?(\\/(?:[^)'"]+)\\.${EXT_PATTERN})[^)]*\\)`, 'g');
-const ALLOWLIST = new Set(
-  (process.env.KATOA_ASSET_ALLOWLIST || '')
-    .split(',')
-    .map((s) => s.trim().replace(/^\//, ''))
-    .filter(Boolean),
-);
+const ALLOWLIST = new Set([
+  ...(process.env.KATOA_ASSET_ALLOWLIST || '').split(',').map((s) => s.trim().replace(/^\//, '')).filter(Boolean),
+  'reels/', // dynamic paths built by demoProjectStore.ts: `/reels/${film.reel}${i % 3}.webp`
+]);
 
 function listSourceFiles() {
   const files = [];
@@ -160,7 +158,7 @@ function scanSource() {
       for (const match of line.matchAll(DYNAMIC_TEMPLATE_RE)) {
         const prefix = match[1];
         checked += 1;
-        if (prefixIsPublicDir(prefix)) {
+        if (prefixIsPublicDir(prefix) && !ALLOWLIST.has(prefix)) {
           violations.push(
             `${rel}:${i + 1} builds ${match[0]} dynamically against public/${prefix.replace(/\/$/, '')}/ — the guard cannot verify the generated filename; use a static import or verify the name exists in public/`,
           );

@@ -1,59 +1,45 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('creator feed', () => {
-  test('subscribe unlocks locked posts and shows manage panel', async ({ page }) => {
-    // ChangelogModal auto-opens in fresh contexts — keep runs deterministic.
-    // (getStorage JSON-parses, so the seed must be a quoted string.)
+test.describe('Luna demo feed', () => {
+  test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('katoa_changelog_seen', JSON.stringify('1.1.0'));
     });
-    await page.goto('/wishlist/luna-exclusive-videos');
-
-    // Locked posts show blurred previews with a lock chip (not a full overlay).
-    await expect(page.getByRole('heading', { name: 'Latest posts' })).toBeVisible({
-      timeout: 30_000,
-    });
-
-    // Subscribe via the feed CTA (exact name — card aria-labels contain 'subscribe').
-    const subscribeButton = page.getByRole('button', { name: 'Subscribe', exact: true }).first();
-    await subscribeButton.click();
-
-    // Manage-subscription panel appears.
-    await expect(page.getByText("You're subscribed", { exact: false })).toBeVisible();
-    // Feed header button now reads Subscribed.
-    await expect(page.getByRole('button', { name: /Subscribed/ })).toBeVisible();
+    await page.goto('/demo?wishlist=luna-exclusive-videos');
+    await expect(page.getByRole('heading', { name: 'Latest posts' })).toBeVisible();
   });
 
-  test('PPV post unlocks without subscribing', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('katoa_changelog_seen', JSON.stringify('1.1.0'));
-    });
-    await page.goto('/wishlist/sasha-vip-content');
+  test('subscription reveals locked posts until cancelled', async ({ page }) => {
+    const members = page.getByText(/Members-only cut/);
+    await expect(page.getByText('Subscribe to unlock')).toBeVisible();
+    await expect(members).toBeHidden();
+    await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
+    await expect(page.getByText(/You're subscribed/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+    await expect(members).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel demo subscription' }).click();
+    await expect(members).toBeHidden();
+  });
 
-    // exact: true — card aria-labels contain 'unlock' in captions.
-    const unlock = page.getByRole('button', { name: 'Unlock', exact: true }).first();
-    await expect(unlock).toBeVisible({ timeout: 30_000 });
-    await unlock.click();
-
+  test('single preview opens free without unlocking members-only posts', async ({ page }) => {
+    const still = page.getByText(/Early-access still/);
+    await expect(still).toBeHidden();
+    await page.getByRole('button', { name: 'Unlock free' }).click();
     await expect(page.getByText('Demo unlock — not a Lightning payment')).toBeVisible();
-    // PPV posts that are not subscribed stay locked for others, but this one is
-    // unlocked — the lock overlay count should drop.
-    const lockCount = await page.locator('text=Subscribe to unlock').count();
-    expect(lockCount).toBeLessThanOrEqual(1);
+    await expect(still).toBeVisible();
+    await expect(page.getByText('Subscribe to unlock')).toBeVisible();
+    await expect(page.getByText(/Members-only cut/)).toBeHidden();
   });
 
-  test('liking a post increments its count', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('katoa_changelog_seen', JSON.stringify('1.1.0'));
-    });
-    await page.goto('/wishlist/luna-exclusive-videos');
-
-    const likeButton = page.getByRole('button', { name: 'Like', exact: true }).first();
-    await expect(likeButton).toBeVisible({ timeout: 30_000 });
-    await likeButton.click();
-    await expect(page.getByText('Liked!')).toBeVisible();
-    // The liked button re-labels itself to "Unlike" (accessible name swap).
-    const unlikeButton = page.getByRole('button', { name: 'Unlike', exact: true }).first();
-    await expect(unlikeButton).toHaveAttribute('aria-pressed', 'true');
+  test('like increments the count and can be undone', async ({ page }) => {
+    const post = page.getByRole('article').filter({ hasText: 'Golden hour' }).last();
+    const like = post.getByRole('button', { name: 'Like', exact: true });
+    await expect(like).toHaveText('12,400');
+    await like.click();
+    const unlike = post.getByRole('button', { name: 'Unlike', exact: true });
+    await expect(unlike).toHaveAttribute('aria-pressed', 'true');
+    await expect(unlike).toHaveText('12,401');
+    await unlike.click();
+    await expect(like).toHaveText('12,400');
   });
 });

@@ -1,5 +1,8 @@
-import { memo, useEffect, useState, useRef } from 'react';
+import { memo } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useCurrency } from '../contexts/CurrencyContext';
+import { BTC_FIAT_LABELS, BtcFiatCurrency, formatFiat } from '../lib/bitcoinPrice';
+import { priceCopy } from '../i18n/priceCopy';
 
 interface SatsDisplayProps {
   sats: number;
@@ -11,78 +14,33 @@ interface SatsDisplayProps {
   className?: string;
 }
 
-function formatSats(sats: number, locale?: string): string {
-  return new Intl.NumberFormat(locale).format(sats);
-}
-
-function satsToBtc(sats: number): string {
-  const btc = sats / 100_000_000;
-  if (btc >= 1) return btc.toFixed(4);
-  if (btc >= 0.01) return btc.toFixed(6);
-  return btc.toFixed(8);
-}
-
 export const SatsDisplay = memo(function SatsDisplay({
-  sats,
-  showBtc = true,
-  showFiat = false,
-  fiatAmount,
-  fiatCurrency = 'USD',
-  size = 'md',
-  className = '',
+  sats, showBtc = true, showFiat, fiatAmount, fiatCurrency, size = 'md', className = '',
 }: SatsDisplayProps) {
   const { language } = useLanguage();
-  const sizeClasses = {
-    sm: { primary: 'text-sm font-bold', secondary: 'text-xs' },
-    md: { primary: 'text-lg font-black', secondary: 'text-sm' },
-    lg: { primary: 'text-2xl font-black', secondary: 'text-base' },
-  };
+  const { displayCurrency, formatAmount, stale, loading, quote } = useCurrency();
+  const selectedFiat = displayCurrency !== 'SATS' && displayCurrency !== 'BTC';
+  const currency = fiatCurrency === 'RIA' ? 'RON' : fiatCurrency ?? (fiatAmount === undefined && selectedFiat ? displayCurrency : 'USD');
+  const copy = priceCopy[language];
+  const sizes = { sm: 'text-sm', md: 'text-lg', lg: 'text-2xl' };
+  const secondary = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' }[size];
+  const primary = displayCurrency === 'BTC' && showBtc ? 'BTC' : 'SATS';
 
-  const styles = sizeClasses[size];
-  const [displaySats, setDisplaySats] = useState(sats);
-  const displayRef = useRef(sats);
-
-  useEffect(() => {
-    const start = displayRef.current;
-    if (sats === start) return;
-    const diff = sats - start;
-    const duration = 600;
-    const startTime = performance.now();
-    let frame = 0;
-
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const next = Math.round(start + diff * eased);
-      displayRef.current = next;
-      setDisplaySats(next);
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [sats]);
-
-  const ariaLabel = showFiat && fiatAmount !== undefined
-    ? `${formatSats(displaySats, language)} sats, approximately ${new Intl.NumberFormat(language, { style: 'currency', currency: fiatCurrency }).format(fiatAmount)}`
-    : `${formatSats(displaySats, language)} sats${showBtc ? `, ${satsToBtc(sats)} BTC` : ''}`;
+  function fiatLabel() {
+    if (!Object.prototype.hasOwnProperty.call(BTC_FIAT_LABELS, currency)) return copy.unavailable;
+    const code = currency as BtcFiatCurrency;
+    if (fiatAmount !== undefined) return `≈ ${formatFiat(fiatAmount, code, language)}`;
+    if (!quote) return loading ? copy.loading : copy.unavailable;
+    return `≈ ${formatAmount(sats, code)}${stale ? ` · ${copy.stale}` : ''}`;
+  }
 
   return (
-    <div className={`flex flex-col ${className}`} aria-label={ariaLabel}>
-      <span className={`${styles.primary} text-white font-mono tabular-nums`}>
-        {new Intl.NumberFormat(language).format(displaySats)} <span className="text-bitcoin-orange-500">sats</span>
-      </span>
+    <div className={`flex flex-col font-mono tabular-nums ${className}`}>
+      <span className={`${sizes[size]} font-bold text-white`}>{formatAmount(sats, primary)}</span>
       {showBtc && (
-        <span className={`${styles.secondary} text-gray-400 font-mono`}>
-          ₿{satsToBtc(sats)}
-        </span>
+        <span className={`${secondary} text-[#c4b8d4]`}>{formatAmount(sats, primary === 'BTC' ? 'SATS' : 'BTC')}</span>
       )}
-      {showFiat && fiatAmount !== undefined && (
-        <span className={`${styles.secondary} text-gray-500`}>
-          ≈ {new Intl.NumberFormat(language, { style: 'currency', currency: fiatCurrency }).format(fiatAmount)}
-        </span>
-      )}
+      {(showFiat ?? selectedFiat) && <span className={`${secondary} text-[#F7931A]`}>{fiatLabel()}</span>}
     </div>
   );
 });

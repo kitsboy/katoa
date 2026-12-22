@@ -1,0 +1,18 @@
+session_id: session-2026-12-21-001
+status: draft
+summary: Creator preview redesign and staged private publishing, settlement and identity.
+decisions:
+  - id: AD-002
+    decision: Separate the non-paying demo from live creator and wishlist routes.
+    rationale: Local simulation is not proof of settlement or access.
+open_questions:
+  - id: OQ-001
+    status: open
+    question: When should staged database engagement transition to production?
+  - id: OQ-002
+    status: open
+    question: Which operator and verified creators are approved for the SFW launch?
+  - id: OQ-003
+    status: open
+    question: Which staging project and independently verified invoice provider should be provisioned?
+verification: See docs/KIMI-HANDOFF.md and PR 3. No funded test or production database changes.

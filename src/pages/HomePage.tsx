@@ -1,129 +1,99 @@
-import { useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from '../components/Link';
 import { LandingHero } from '../components/LandingHero';
-import { TrustProofStrip } from '../components/TrustProofStrip';
+import { LandingTrustBar } from '../components/LandingTrustBar';
 import { PageMeta } from '../components/PageMeta';
-import { useLanguage } from '../contexts/LanguageContext';
-import { loadHomeStats, type HomeStats } from '../lib/productMetrics';
-import { ArrowRight } from 'lucide-react';
-import { CreatorDiscoveryGrid } from '../components/CreatorDiscoveryGrid';
-import { DemoExperience } from '../components/DemoExperience';
-import { mockWishlists } from '../data/mockWishlists';
-import type { CreatorVideoWishlist } from '../components/CreatorVideoCard';
+import { useLanguage, type Language } from '../contexts/LanguageContext';
+import { asianEditions } from '../i18n/navigationLabels';
+import { isSupabaseConfigured } from '../lib/supabase';
+import './landing-editorial.css';
 
-const discoveryCreators: CreatorVideoWishlist[] = [
-  mockWishlists.find((w) => w.slug === 'luna-exclusive-videos'),
-  mockWishlists.find((w) => w.slug === 'maria-codes-live'),
-  mockWishlists.find((w) => w.slug === 'medellin-skate-park'),
-  mockWishlists.find((w) => w.slug === 'sasha-vip-content'),
-  mockWishlists.find((w) => w.slug === 'paul-first-ep'),
-].filter(Boolean) as CreatorVideoWishlist[];
+const editions = {
+  en: {
+    intro: 'Your next project.', accent: 'One wishlist.',
+    lead: 'Studio time, a new mic, a place to rehearse. Show your audience what you need, price each item in sats and share one link.',
+    create: 'Create a wishlist', album: 'My first EP', status: 'Lightning payments are in development',
+    examples: 'Sample wishlists', code: 'A coding studio', demo: 'Try the demo',
+  },
+  es: {
+    intro: 'Tu proyecto.', accent: 'Una lista.',
+    lead: 'Horas de estudio, un micrófono, una sala de ensayo. Muéstrale a tu público qué necesitas, pon precios en sats y comparte un enlace.',
+    create: 'Crear una lista', album: 'Mi primer EP', status: 'Pagos por Lightning en desarrollo',
+    examples: 'Listas de ejemplo', code: 'Un estudio para programar', demo: 'Probar la demo',
+  },
+  pt: {
+    intro: 'Seu projeto.', accent: 'Uma lista.',
+    lead: 'Horas de estúdio, um microfone, uma sala de ensaio. Mostre ao público o que você precisa, defina preços em sats e compartilhe um link.',
+    create: 'Criar uma lista', album: 'Meu primeiro EP', status: 'Pagamentos via Lightning em desenvolvimento',
+    examples: 'Listas de exemplo', code: 'Um estúdio para programar', demo: 'Testar a demo',
+  },
+  fr: {
+    intro: 'Votre projet.', accent: 'Une liste.',
+    lead: 'Du temps en studio, un micro, une salle de répétition. Montrez à votre public ce dont vous avez besoin, fixez les prix en sats et partagez un lien.',
+    create: 'Créer une liste', album: 'Mon premier EP', status: 'Paiements Lightning en développement',
+    examples: 'Exemples de listes', code: 'Un studio pour coder', demo: 'Essayer la démo',
+  },
+  de: {
+    intro: 'Dein Projekt.', accent: 'Eine Wunschliste.',
+    lead: 'Studiozeit, ein Mikrofon, ein Proberaum. Zeig deinem Publikum, was du brauchst, gib die Preise in Sats an und teile einen Link.',
+    create: 'Wunschliste erstellen', album: 'Meine erste EP', status: 'Lightning-Zahlungen in Entwicklung',
+    examples: 'Beispiel-Wunschlisten', code: 'Ein Studio zum Coden', demo: 'Demo ausprobieren',
+  },
+  ...asianEditions,
+} satisfies Record<Language, Record<string, string>>;
 
 export function HomePage() {
-  const { t } = useLanguage();
-  const [stats, setStats] = useState<HomeStats>({
-    creators: '—',
-    volume: '—',
-    countries: '195+',
-    source: 'unavailable',
-    isDemoSample: false,
-  });
-
-  useEffect(() => {
-    void loadStats();
-  }, []);
-
-  async function loadStats() {
-    // Live Supabase counters when they are configured, otherwise the labeled sample file.
-    // Never a blend: the sample volume must not survive into a live view with the demo
-    // banner cleared. See loadHomeStats().
-    setStats(await loadHomeStats());
-  }
+  const { language, t } = useLanguage();
+  const live = isSupabaseConfigured();
+  const edition = editions[language];
+  const copy = live ? edition : { ...edition, create: edition.demo };
+  const projects = [
+    { slug: 'maria-codes-live', image: 'maria0.webp', city: 'São Paulo', title: copy.code },
+    { slug: 'medellin-skate-park', image: 'skate0.webp', city: 'Medellín', title: t('home.shot.title') },
+  ];
 
   return (
     <article className="lp-page" data-theme="dark" aria-labelledby="home-hero-title">
-      <PageMeta title={t('home.metaTitle')} description={t('home.metaDesc')} path="/" />
+      <PageMeta title={`Bitcoin / ${t('nav.route.wishlist')}`} description={`${copy.lead} ${copy.status}`} path="/" />
+      <span id="home-hero-title" className="sr-only">KATOA / {t('nav.route.wishlist')}</span>
+      <LandingHero copy={copy} />
+      <LandingTrustBar status={copy.status} />
 
-      {stats.source === 'unavailable' && (
-        <p className="text-center text-sm text-gray-200 py-2 px-4" role="status">
-          {t('home.statsUnavailable')}
-        </p>
-      )}
-      {stats.isDemoSample && stats.source === 'metrics' && (
-        <p className="text-center text-sm text-bitcoin-orange-300 py-2 px-4" role="status">
-          {t('home.statsSample')}
-        </p>
-      )}
-
-      <LandingHero
-        badge={t('home.badge')}
-        keepLabel={t('home.keep')}
-        percentLabel={t('home.percent')}
-        earningsLabel={t('home.earnings')}
-        subtitle={t('home.subtitle')}
-        subtitle2={t('home.subtitle2')}
-        ctaStart={t('home.cta.start')}
-        ctaCompare={t('home.cta.compare')}
-        stats={{
-          volume: stats.volume,
-          countries: stats.countries,
-          creators: stats.creators,
-          feesLabel: t('home.stats.fees'),
-          processedLabel: stats.isDemoSample ? t('home.stats.sampleRaised') : t('home.stats.processed'),
-          countriesLabel: t('home.stats.countries'),
-        }}
-      />
-      <span id="home-hero-title" className="sr-only">{t('home.metaTitle')}</span>
-
-      <section className="lp-section lp-section-muted py-12 sm:py-16" aria-labelledby="home-discovery-heading">
-        <div className="lp-container">
-          <CreatorDiscoveryGrid creators={discoveryCreators} t={t} />
+      <section className="lp-container edition-chapter" aria-labelledby="home-discovery-heading">
+        <div className="edition-row">
+          <h2 id="home-discovery-heading">{copy.examples}</h2>
+          <Link href={live ? '/explore' : '/demo'}>{t('creator.browseAll')}<ArrowRight size={18} aria-hidden /></Link>
+        </div>
+        <div className="edition-grid">
+          {projects.map(project => (
+            <Link key={project.slug} href={`/demo?wishlist=${project.slug}`} className="lp-bento-card edition-story">
+              <img src={`/reels/${project.image}`} loading="lazy" alt="" />
+              <small>{t('demo.badge')} / {project.city}</small>
+              <strong>{project.title}</strong>
+              <ArrowUpRight aria-hidden />
+            </Link>
+          ))}
         </div>
       </section>
 
-      <DemoExperience />
-
-      <section className="lp-section py-12 sm:py-16" aria-labelledby="home-how-heading">
-        <div className="lp-container max-w-5xl">
-          <div className="max-w-2xl mb-8">
-            <p className="lp-section-eyebrow">{t('home.howItWorks.eyebrow')}</p>
-            <h2 id="home-how-heading" className="lp-section-title">{t('home.howItWorks.title')}</h2>
-            <p className="lp-section-subtitle">{t('home.howItWorks.subtitle')}</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-4">
-            {[
-              ['01', t('home.step1.title'), t('home.step1.desc')],
-              ['02', t('home.step2.title'), t('home.step2.desc')],
-              ['03', t('home.step3.title'), t('home.step3.desc')],
-              ['04', t('home.step4.title'), t('home.step4.desc')],
-            ].map(([step, title, description]) => (
-              <article key={step} className="lp-bento-card !p-5">
-                <span className="text-xs font-bold tracking-widest text-bitcoin-orange-300">{step}</span>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </article>
-            ))}
-          </div>
+      <section className="lp-container edition-chapter edition-guide" aria-labelledby="home-how-heading">
+        <div>
+          <h2 id="home-how-heading">{t('home.howItWorks.title')}</h2>
+          <Link href="/demo">{copy.demo}<ArrowRight size={18} aria-hidden /></Link>
         </div>
-      </section>
-
-      <section className="lp-section lp-section-cta py-12 sm:py-16">
-        <div className="lp-container">
-          <div className="lp-cta-panel">
-            <TrustProofStrip compact className="mb-6" />
-            <h2>{t('home.join.title')}</h2>
-            <p>{t('home.join.subtitle')}</p>
-            <div className="lp-cta-row lp-cta-row-center">
-              <Link href="/dashboard" className="lp-btn-primary">
-                {t('home.join.cta')}
-                <ArrowRight size={18} strokeWidth={2} />
-              </Link>
-              <Link href="/explore" className="lp-btn-secondary">
-                {t('home.join.browse')}
-              </Link>
-            </div>
-            <p className="lp-cta-note">{t('home.cta.note')}</p>
-          </div>
+        <ol>
+          {[1, 2, 3].map(step => (
+            <li key={step}>
+              <span aria-hidden>0{step}</span>
+              <div>
+                <h3>{t(`home.step${step}.title`)}</h3>
+                <p>{t(`home.step${step}.desc`)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="edition-actions">
+          <Link href={live ? '/dashboard' : '/demo'} className="edition-primary">{copy.create}<ArrowRight size={18} aria-hidden /></Link>
         </div>
       </section>
     </article>

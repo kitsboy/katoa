@@ -70,7 +70,7 @@ export const mockWishlistItems: Record<string, MockWishlistItem[]> = {
       sats_raised: 1500000,
       product_url: '',
       merchant: 'Skatepark Construction Co',
-      image_url: '/images/mock/pexels-0627eaa705.jpeg',
+      image_url: '/reels/skate1.webp',
       currency: 'USD',
       original_price: 2000,
       is_funded: false,
@@ -200,7 +200,7 @@ export const mockWishlistItems: Record<string, MockWishlistItem[]> = {
       sats_raised: 550000,
       product_url: 'https://www.amazon.com/Yamaha-FG800-Dreadnought-Natural/dp/B01DS3L3HO',
       merchant: 'Amazon',
-      image_url: '/images/mock/pexels-5e89e84d08.jpeg',
+      image_url: '/reels/paul0.webp',
       currency: 'USD',
       original_price: 900,
       is_funded: false,
@@ -599,7 +599,7 @@ I would rather take support directly from the people listening than hand a fifth
 
 Nothing here is a handout request. I play every day. This is the cheapest honest way to get the songs recorded properly.`,
     slug: 'paul-first-ep',
-    cover_image: '/images/mock/pexels-5e89e84d08.jpeg',
+    cover_image: '/reels/paul0.webp',
     total_sats_goal: 1000000,
     total_sats_raised: 650000,
     country: 'United States',
@@ -655,7 +655,7 @@ Every stream is free to watch, and I publish the notes and the code afterwards. 
 
 Sample content: this is a demo creator profile used to show how Katoa works.`,
     slug: 'maria-codes-live',
-    cover_image: '/images/mock/pexels-a413517b26.jpeg',
+    cover_image: '/reels/maria0.webp',
     total_sats_goal: 1200000,
     total_sats_raised: 320000,
     country: 'Brazil',
@@ -813,8 +813,8 @@ Skateboarding taught me that falling is part of learning, but getting back up is
 
 We're 65% funded and construction is ready to begin! Your support will directly impact hundreds of young lives. ¡Gracias por su apoyo!`,
     slug: 'medellin-skate-park',
-    cover_image: '/images/mock/pexels-2a6bfc8ddf.jpeg',
-    cover_video_url: 'https://videos.pexels.com/video-files/9724317/9724317-sd_480_360_30fps.mp4',
+    cover_image: '/reels/skate0.webp',
+    cover_video_url: '/reels/skate.mp4',
     total_sats_goal: 5000000,
     total_sats_raised: 3250000,
     country: 'Colombia',
@@ -845,9 +845,9 @@ Supporters unlock early access to new videos and vote on the next shoot themes. 
     card_style: 'creator',
     category: 'creator',
     cover_image:
-      '/images/mock/pexels-7867fa1faf.jpeg',
+      '/reels/luna0.webp',
     cover_video_url:
-      'https://videos.pexels.com/video-files/4058851/4058851-hd_720_1280_25fps.mp4',
+      '/reels/luna.mp4',
     total_sats_goal: 2500000,
     total_sats_raised: 1840000,
     subscriber_count: 1284,

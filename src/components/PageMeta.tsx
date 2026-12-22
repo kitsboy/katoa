@@ -1,10 +1,28 @@
 import { useEffect } from 'react';
+import { previewEastAsia } from '../i18n/seo';
 import { useLanguage, type Language } from '../contexts/LanguageContext';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL ?? 'https://katoa.org';
-const DEFAULT_TITLE = 'Katoa: Zero-Fee Bitcoin Creator Platform | Lightning & Nostr';
+const DEFAULT_TITLE = 'Bitcoin wishlists for creators | Katoa preview';
 const DEFAULT_DESCRIPTION =
-  'Create Bitcoin wishlists, receive Lightning gifts instantly, and keep 100% of earnings. Zero platform fees, no KYC, works in 195+ countries.';
+  'See how your next project could look on Katoa. Explore a sample creator page and a Bitcoin wishlist. No real payments happen in this preview.';
+const SHARE_ALT = 'Katoa: Bitcoin wishlists for creators. Preview a sample project. No real payments.';
+
+// These pages still pass launch-era translations about payouts, fees or account access.
+// Keep the preview notice scoped to those routes, not user-authored profiles or wishlists.
+const PREVIEW_PATHS = new Set([
+  '/about', '/auth', '/case-studies', '/comparison', '/creators', '/creators/guidelines',
+  '/faq', '/pitch', '/pricing', '/privacy', '/security', '/security/bounty', '/templates',
+  '/terms', '/thank-you',
+]);
+const PREVIEW_COPY: Record<Language, { creators: string; description: string }> = {
+  en: { creators: 'For creators', description: DEFAULT_DESCRIPTION },
+  es: { creators: 'Para creadores', description: 'Explora un perfil de ejemplo y una lista de deseos en Bitcoin. No hay pagos reales en esta vista previa.' },
+  pt: { creators: 'Para criadores', description: 'Veja um perfil de exemplo e uma lista de desejos em Bitcoin. Não há pagamentos reais nesta prévia.' },
+  fr: { creators: 'Pour les créateurs', description: 'Découvrez un exemple de profil et de liste de souhaits en bitcoins. Aucun paiement réel dans cet aperçu.' },
+  de: { creators: 'Für Creator', description: 'Sieh dir ein Beispielprofil und eine Bitcoin-Wunschliste an. In dieser Vorschau gibt es keine echten Zahlungen.' },
+  ...previewEastAsia,
+};
 /** Default share card is 1200×630. Do not pair logo2-512.png with these dimensions. */
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-share.svg`;
 const OG_SHARE_WIDTH = '1200';
@@ -67,8 +85,13 @@ export function PageMeta({
   const { language } = useLanguage();
   const absoluteImage = toAbsoluteUrl(image);
   const canonicalPath = path || '/';
-  const resolvedOgTitle = ogTitle ?? (title.includes('KATOA') ? title : `${title} | KATOA`);
-  const resolvedOgDescription = ogDescription ?? description ?? '';
+  const preview = PREVIEW_COPY[language];
+  const resolvedOgTitle = canonicalPath === '/creators'
+    ? `${preview.creators} | KATOA`
+    : ogTitle ?? (title.includes('KATOA') ? title : `${title} | KATOA`);
+  const resolvedOgDescription = PREVIEW_PATHS.has(canonicalPath)
+    ? preview.description
+    : ogDescription ?? description ?? preview.description;
 
   useEffect(() => {
     document.title = resolvedOgTitle;
@@ -104,7 +127,9 @@ export function PageMeta({
       document.querySelector('meta[property="og:image:width"]')?.remove();
       document.querySelector('meta[property="og:image:height"]')?.remove();
     }
-    setMeta('og:image:alt', resolvedOgTitle, 'property');
+    const imageAlt = imagePath.endsWith('/og-share.svg') ? SHARE_ALT : resolvedOgTitle;
+    setMeta('og:image:alt', imageAlt, 'property');
+    setMeta('twitter:image:alt', imageAlt);
     setMeta('twitter:image', absoluteImage);
     setMeta('og:type', ogVideo ? 'video.other' : 'website', 'property');
     setMeta('og:site_name', 'KATOA', 'property');
@@ -161,6 +186,15 @@ export function PageMeta({
       setMeta('twitter:description', DEFAULT_DESCRIPTION);
       setMeta('og:title', DEFAULT_TITLE, 'property');
       setMeta('twitter:title', DEFAULT_TITLE);
+      setMeta('og:image', DEFAULT_OG_IMAGE, 'property');
+      setMeta('og:image:width', OG_SHARE_WIDTH, 'property');
+      setMeta('og:image:height', OG_SHARE_HEIGHT, 'property');
+      setMeta('og:image:alt', SHARE_ALT, 'property');
+      setMeta('twitter:image', DEFAULT_OG_IMAGE);
+      setMeta('twitter:image:alt', SHARE_ALT);
+      setMeta('twitter:card', 'summary_large_image');
+      setMeta('og:type', 'website', 'property');
+      document.querySelectorAll('meta[property^="og:video"],meta[name="twitter:player"]').forEach((el) => el.remove());
       setMeta('og:url', `${SITE_URL}/`, 'property');
       setMeta('og:locale', 'en_US', 'property');
       setOgLocaleAlternates('en');
@@ -172,7 +206,7 @@ export function PageMeta({
       });
       if (xDefault) xDefault.href = `${SITE_URL}/`;
     };
-  }, [title, description, canonicalPath, absoluteImage, ogVideo, noindex, language]);
+  }, [title, description, canonicalPath, absoluteImage, ogVideo, noindex, language, resolvedOgDescription, resolvedOgTitle]);
 
   return null;
 }

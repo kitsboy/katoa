@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "KATOA — Zero-Fee Bitcoin Creator Platform",
+  "name": "KATOA — Bitcoin creator preview",
   "short_name": "KATOA",
-  "description": "Privacy-first wishlists and donations on Bitcoin Lightning. Keep 100% of your earnings — 0% fees forever.",
+  "description": "Explore sample creator profiles, Bitcoin wishlists and posts. This preview does not process payments.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#050509",
-  "theme_color": "#050509",
+  "background_color": "#0e0a18",
+  "theme_color": "#0e0a18",
   "categories": ["finance", "social", "utilities"],
   "icons": [
     {
@@ -26,18 +26,18 @@
   ],
   "screenshots": [
     {
-      "src": "/logo2-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/katoa-preview-390.webp",
+      "sizes": "390x860",
+      "type": "image/webp",
       "form_factor": "narrow",
-      "label": "KATOA mobile — placeholder (512×512; replace with real narrow screenshot)"
+      "label": "Katoa mobile preview — creator wishlist demo"
     },
     {
-      "src": "/logo2-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/katoa-preview-1440.webp",
+      "sizes": "1440x860",
+      "type": "image/webp",
       "form_factor": "wide",
-      "label": "KATOA desktop — placeholder (512×512; replace with real wide screenshot)"
+      "label": "Katoa desktop preview — sample project and navigation"
     }
   ],
   "shortcuts": [

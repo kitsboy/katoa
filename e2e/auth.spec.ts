@@ -32,23 +32,30 @@ test.describe('auth', () => {
 
     // No extension: the button must report that, stay on /auth, and open no session.
     await nostrButton.click();
-    await expect(page.getByText(/Install a Nostr extension/i)).toBeVisible();
-    await expect(page).toHaveURL(/\/auth/);
+    await expect(form.getByRole('alert')).toContainText(/Install a Nostr extension/i);
+    await expect(page).toHaveURL(/\/auth$/);
+    expect(await page.evaluate(() => sessionStorage.getItem('katoa-demo-session'))).toBeNull();
 
     // Terms consent is required to sign up, not to sign in.
     await expect(form.getByRole('link', { name: /^Terms$/i })).toHaveCount(0);
   });
 
   test('sign up shows terms and privacy links', async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem('katoa_auth_tab', 'signup');
-    });
-    await page.goto('/auth');
-    const toggle = page.getByRole('button', { name: /Don't have an account/i });
-    if (await toggle.count()) await toggle.click();
+    await page.goto('/auth?mode=signup');
+    const form = page.locator('form');
+    await expect(form.getByLabel('Username', { exact: true })).toBeVisible();
+    await expect(form.getByLabel('Password', { exact: true })).toHaveAttribute('minlength', '8');
     await expect(page.getByRole('heading', { name: /Create your creator account/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /^Terms$/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /^Privacy$/i })).toBeVisible();
+    await expect(form.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
+    await expect(form.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     await expect(page.getByText(/does not KYC/i).first()).toBeVisible();
+  });
+
+  test('a recovery URL alone cannot authorize a password change', async ({ page }) => {
+    await page.goto('/auth?recovery=1');
+    await expect(page.getByRole('heading', { name: 'Forgot password?' })).toBeVisible();
+    await expect(page.locator('form').getByRole('alert')).toContainText('request a new link');
+    await expect(page.getByRole('button', { name: 'Send reset link' })).toBeEnabled();
+    await expect(page.getByLabel('New password')).toHaveCount(0);
   });
 });

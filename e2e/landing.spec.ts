@@ -1,6 +1,20 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('landing page', () => {
+  test('wishlist examples are demos and payment status links to the roadmap', async ({ page }) => {
+    await page.goto('/');
+    const home = page.locator('.lp-page');
+    await expect(home.getByRole('heading', { level: 1 })).toContainText(/wishlist/i);
+    await expect(home.getByRole('link', { name: /Lightning payments are in development/i })).toHaveAttribute('href', '/roadmap');
+    await expect(home.getByRole('link', { name: /demo.*first EP/i })).toHaveAttribute('href', '/demo?wishlist=paul-first-ep');
+    await expect(home.getByRole('heading', { name: 'Sample wishlists' })).toBeVisible();
+    await expect(home.locator('.edition-story').filter({ hasText: /demo/i })).toHaveCount(2);
+    await expect(home).not.toContainText(/keep 100%|instant Bitcoin support/i);
+    await home.locator('.edition-cover').getByRole('link', { name: 'Try the demo' }).click();
+    await expect(page).toHaveURL(/\/demo\?creator=luna_vip$/);
+    await expect(page.getByRole('heading', { name: '@luna_vip', exact: true })).toBeVisible();
+  });
+
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('katoa_changelog_seen', JSON.stringify('1.1.0'));

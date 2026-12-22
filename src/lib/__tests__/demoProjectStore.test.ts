@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mockWishlistItems } from '../../data/mockWishlists';
+import { collection } from '../../data/demoFilms';
 import { STORAGE_KEYS } from '../storage';
 import {
   DEMO_PROJECT_SLUGS,
@@ -23,25 +23,32 @@ describe('demoProjectStore', () => {
     expect(STORAGE_KEYS.demoProjectWishlists).toBe('katoa_demo_project_wishlists');
   });
 
-  it('supports skate-colombia and studio-drops slugs', () => {
-    expect(DEMO_PROJECT_SLUGS).toEqual(['skate-colombia', 'studio-drops']);
-    expect(DEMO_SEED_PROJECTS.map((p) => p.slug)).toEqual(['skate-colombia', 'studio-drops']);
-  });
-
-  it('seeds Medellín skate wishlists from mock-featured items', () => {
-    const seeded = seedWishlistsForSlug('demo-proj-skate', 'skate-colombia');
-    const featured = mockWishlistItems['mock-featured'];
-    expect(seeded.length).toBe(featured.length);
-    expect(seeded[0]?.title).toBe('Professional Concrete Ramps');
-    expect(seeded.every((w) => w.visibility === 'public')).toBe(true);
-  });
-
-  it('seeds studio-drops wishlists from luna video items', () => {
-    const seeded = seedWishlistsForSlug('demo-proj-studio', 'studio-drops');
-    const luna = mockWishlistItems['mock-video-001'];
-    expect(seeded.length).toBe(luna.length);
-    expect(seeded[0]?.title).toBe('Studio Session — Vol. 3');
-    expect(seeded.every((w) => w.visibility === 'draft')).toBe(true);
+  it('keeps both legacy URLs and a balanced editor for every film', () => {
+    expect(DEMO_PROJECT_SLUGS).toEqual(
+      expect.arrayContaining([
+        'skate-colombia',
+        'studio-drops',
+        'tideline',
+        'first-pour',
+        'earth-to-table',
+        'above-the-tree-line',
+      ]),
+    );
+    expect(new Set(DEMO_PROJECT_SLUGS).size).toBe(collection.length);
+    for (const project of DEMO_SEED_PROJECTS) {
+      const film = collection.find((f) => f.cover_image === project.background_url)!;
+      const rows = seedWishlistsForSlug(project.id, project.slug);
+      expect(rows.length).toBe(film.lines.length);
+      expect(rows.reduce((sum, w) => sum + w.total_sats_goal, 0)).toBe(film.total_sats_goal);
+      expect(rows.reduce((sum, w) => sum + w.total_sats_raised, 0)).toBe(film.raised);
+      expect(rows.every((w) => w.visibility === (project.slug === 'studio-drops' ? 'draft' : 'public'))).toBe(
+        true,
+      );
+      expect(rows.every((w) => w.total_sats_raised <= w.total_sats_goal)).toBe(true);
+      expect(film.levels.every((s, i) => s > 0 && (!i || s > film.levels[i - 1]))).toBe(true);
+    }
+    expect(seedWishlistsForSlug('demo-proj-studio', 'studio-drops')[0].title).toBe('Studio Session — Vol. 3');
+    expect(seedWishlistsForSlug('demo-proj-skate', 'skate-colombia')[0].title).toBe('Portable ramps');
   });
 
   it('finds seed projects by slug and persists wishlists locally', () => {

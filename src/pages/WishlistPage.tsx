@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useCallback } from 'react';
+
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Modal } from '../components/Modal';
@@ -9,12 +9,8 @@ import { QRCodeModal } from '../components/QRCodeModal';
 import { MediaCard } from '../components/MediaCard';
 import { SatsDisplay } from '../components/SatsDisplay';
 import { Link } from '../components/Link';
-import { supabase } from '../lib/supabase';
-import { mockWishlists, mockWishlistItems } from '../data/mockWishlists';
-import { mockCreatorPosts } from '../data/mockCreatorPosts';
-import { cancelDbSubscription, subscribeLocal, subscriptionTierSats, unsubscribe } from '../lib/subscriptions';
-import { createSubscriptionInvoice } from '../lib/subscriptionInvoice';
-import { useCreatorSubscriptions } from '../lib/useCreatorSubscriptions';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
 import { getStorage, setStorage, removeStorage, STORAGE_KEYS } from '../lib/storage';
 import { copyToClipboard } from '../lib/clipboard';
 import { bitcoinQrData, getQrImageUrl, isBolt11Invoice, isDummyPaymentTarget, lightningQrData } from '../lib/qr';
@@ -26,11 +22,13 @@ import { PageMeta } from '../components/PageMeta';
 import { useToast } from '../components/Toast';
 import { PaymentMethodTabs, PaymentTab } from '../components/PaymentMethodTabs';
 import { useLanguage } from '../contexts/LanguageContext';
+import { isMvpReady } from '../lib/mvpReadiness';
+import { published } from '../i18n/published';
 import { useAuth } from '../contexts/AuthContext';
-import { Gift, ExternalLink, Zap, Bitcoin, Check, Copy, QrCode, ArrowLeft, Heart, TrendingUp, Package, ChevronUp, ChevronDown, ShoppingBag, Loader2, MessageCircle, BadgeCheck, X } from 'lucide-react';
+import { Gift, ExternalLink, Zap, Bitcoin, Check, Copy, QrCode, ArrowLeft, Heart, TrendingUp, Package, ChevronUp, ChevronDown, ShoppingBag, MessageCircle, BadgeCheck, X } from 'lucide-react';
 import { MilestoneBanner } from '../components/MilestoneBanner';
 import { ProgressBar } from '../components/ProgressBar';
-import { ActivityFeed } from '../components/ActivityFeed';
+
 import { TrustProofStrip } from '../components/TrustProofStrip';
 import { EmbedSnippet } from '../components/EmbedSnippet';
 import { GiftSuccess } from '../components/GiftSuccess';
@@ -42,12 +40,10 @@ import { NostrPublishWishlist } from '../components/NostrPublishWishlist';
 import { ZapTotals } from '../components/ZapTotals';
 import { Tooltip } from '../components/Tooltip';
 import { ProductUrlImport } from '../components/ProductUrlImport';
-import { SubscriptionTiers } from '../components/SubscriptionTiers';
+
 import { TipMenu } from '../components/TipMenu';
 import { VisibilityBadge } from '../components/VisibilityBadge';
-import { CreatorPostFeed } from '../components/CreatorPostFeed';
-import { ManageSubscriptionPanel } from '../components/ManageSubscriptionPanel';
-import { DemoBadge } from '../components/DemoBadge';
+
 import { PaymentStatusStepper } from '../components/PaymentStatusStepper';
 import { PaymentActivityTimeline } from '../components/PaymentActivityTimeline';
 import { MobileCheckoutSummary } from '../components/MobileCheckoutSummary';
@@ -126,10 +122,10 @@ interface Wishlist {
 }
 
 export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; breadcrumbItems?: BreadcrumbItem[] }) {
-  const { t } = useLanguage();
-  const navigate = useNavigate();
+  const { t, language } = useLanguage();
+
   const { toast } = useToast();
-  const { user, profile } = useAuth();
+  const { user, isDemoUser } = useAuth();
   const [wishlist, setWishlist] = useState<Wishlist | null>(null);
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -146,7 +142,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrAddress, setQrAddress] = useState('');
   const [qrAmount, setQrAmount] = useState<number | undefined>();
-  const [mockInvoice, setMockInvoice] = useState('');
+  const [paymentValue, setPaymentValue] = useState('');
   const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [amountPreset, setAmountPreset] = useState<'custom' | number>('custom');
   const [paymentTab, setPaymentTab] = useState<PaymentTab>('lightning');
@@ -154,8 +150,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
     getStorage<string>(STORAGE_KEYS.wishlistTheme(slug), '#f97316')
   );
   const [paymentCountdown, setPaymentCountdown] = useState(180);
-  const [isDemoWishlist, setIsDemoWishlist] = useState(false);
-  const [demoAutoProgress, setDemoAutoProgress] = useState(0);
+
   const [zapBusy, setZapBusy] = useState(false);
   const [zapInvoice, setZapInvoice] = useState<string | null>(null);
   const [zapError, setZapError] = useState<string | null>(null);
@@ -166,27 +161,6 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
   const [giftIntent, setGiftIntent] = useState<{ amount: number; method: PaymentTab } | null>(null);
   const [showDraftBanner, setShowDraftBanner] = useState(false);
 
-  /**
-   * Subscriber-only content unlocks from the `subscriptions` table whenever a
-   * backend is configured. The labelled device seam is consulted only in a build
-   * with no authoritative source, so a browser-writable value cannot bypass the
-   * paywall on a real deployment.
-   */
-  const subscriptionKeyList = useMemo(
-    () =>
-      Array.from(
-        new Set([wishlist?.creator?.username, slug].filter((key): key is string => Boolean(key)))
-      ),
-    [wishlist?.creator?.username, slug]
-  );
-  const {
-    subscribed,
-    mode: subscriptionMode,
-    activeKey: subscribedKey,
-    state: subscriptionState,
-    refresh: refreshSubscription,
-  } = useCreatorSubscriptions(subscriptionKeyList);
-
   useEffect(() => {
     setThemeColor(getStorage<string>(STORAGE_KEYS.wishlistTheme(slug), '#f97316'));
   }, [slug]);
@@ -194,51 +168,12 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
   useEffect(() => {
     if (!showPaymentModal) return;
     setPaymentCountdown(180);
-    setDemoAutoProgress(0);
+
     const interval = setInterval(() => {
       setPaymentCountdown((c) => (c <= 1 ? 0 : c - 1));
     }, 1000);
     return () => clearInterval(interval);
   }, [showPaymentModal]);
-
-  // Demo wishlist: auto-complete gift flow after ~3s (mobile-friendly preview)
-  const selectedItemId = selectedItem?.id ?? null;
-  useEffect(() => {
-    if (!showPaymentModal || !isDemoWishlist) return;
-    setDemoAutoProgress(0);
-    const started = Date.now();
-    const tick = window.setInterval(() => {
-      const p = Math.min(100, Math.round(((Date.now() - started) / 3000) * 100));
-      setDemoAutoProgress(p);
-    }, 100);
-    const done = window.setTimeout(() => {
-      setDemoAutoProgress(100);
-      // Demo lists only: local preview bump. Live lists never increment sats_raised in the browser.
-      const selectedItem = items.find((it) => it.id === selectedItemId);
-      if (isDemoWishlist && selectedItem) {
-        setItems((prev) =>
-          prev.map((it) => {
-            if (it.id !== selectedItem.id) return it;
-            const add = Math.min(
-              selectedItem.price_sats - selectedItem.sats_raised,
-              Number.parseInt(giftForm.amount, 10) || 1000
-            );
-            const raised = Math.min(it.price_sats, it.sats_raised + Math.max(add, 0));
-            return { ...it, sats_raised: raised, is_funded: raised >= it.price_sats };
-          })
-        );
-      }
-      setShowPaymentModal(false);
-      removeStorage(STORAGE_KEYS.giftDraft);
-      setShowDraftBanner(false);
-      setShowGiftSuccess(true);
-      toast('Demo gift complete — live sites confirm via wallet + server only', 'success');
-    }, 3000);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(done);
-    };
-  }, [showPaymentModal, isDemoWishlist, selectedItemId, items, giftForm.amount, toast]);
 
   function handleThemeChange(color: string) {
     setThemeColor(color);
@@ -278,44 +213,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
   const loadWishlist = useCallback(async (signal?: { cancelled: boolean }) => {
     const isCancelled = () => signal?.cancelled === true;
     try {
-      const mockWishlist = mockWishlists.find(w => w.slug === slug);
-      if (mockWishlist) {
-        if (isCancelled()) return;
-        setIsDemoWishlist(true);
-        setWishlist({
-          ...mockWishlist,
-          creator_id: (mockWishlist as { creator_id?: string }).creator_id || 'demo',
-          theme_color: '#f97316',
-          card_style: (mockWishlist as { card_style?: 'creator' | 'default' }).card_style ?? 'default',
-          cover_video_url: (mockWishlist as { cover_video_url?: string }).cover_video_url,
-        } as Wishlist);
-
-        const mockItems = mockWishlistItems[mockWishlist.id] || [];
-        setItems(
-          applyItemOrder(
-            mockItems.map((item) => ({
-              id: item.id,
-              wishlist_id: mockWishlist.id,
-              title: item.title,
-              description: item.description,
-              price_sats: item.price_sats,
-              sats_raised: item.sats_raised,
-              image_url: item.image_url,
-              video_url: null,
-              merchant_link: item.product_url,
-              is_funded: item.is_funded,
-              sort_order: item.sort_order,
-            })),
-            slug
-          )
-        );
-        setOnchainAddress(
-          (mockWishlist.creator as { bitcoin_address?: string | null }).bitcoin_address?.trim() || null
-        );
-        setLoading(false);
-        return;
-      }
-      setIsDemoWishlist(false);
+      if (!isSupabaseConfigured()) return;
 
       // Prefer RPC so unlisted (private) wishlists resolve by slug without full-table enumeration
       const { data: rpcRows, error: rpcError } = await supabase.rpc('get_wishlist_by_slug', {
@@ -355,8 +253,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
       if (isCancelled()) return;
 
       if (!wishlistRow) {
-        toast(t('wishlist.notFound'), 'error');
-        navigate('/explore', { replace: true });
+
         return;
       }
 
@@ -372,7 +269,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
           .from('wishlists')
           .select(`
             id, title, description, slug, theme_color, cover_image,
-            total_sats_goal, total_sats_raised, country, country_code, city,
+            total_sats_goal, total_sats_raised, country, country_code, city, creator_id, visibility,
             creator:profiles!wishlists_creator_id_fkey(username, avatar_url, lightning_address, nostr_pubkey, bio)
           `)
           .eq('id', wishlistRow.id as string)
@@ -383,12 +280,13 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
       if (isCancelled()) return;
       const creatorId = wishlistRow.creator_id as string | undefined;
       const creator = wishlistRow.creator as Wishlist['creator'] | undefined;
+      if (!creatorId || !creator?.username) return;
       const dest = await fetchCreatorReceiveDestinations(creatorId, creator?.lightning_address);
       if (creator) {
         wishlistRow = { ...wishlistRow, creator: { ...creator, lightning_address: dest.lightning } };
       }
       if (isCancelled()) return;
-      setWishlist(wishlistRow as unknown as Wishlist);
+
       if (!isCancelled()) setOnchainAddress(dest.onchain);
       if (!isCancelled()) setSilentAddress(dest.silent);
 
@@ -400,22 +298,22 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
 
       if (itemsError) throw itemsError;
       if (!isCancelled()) {
+        setWishlist(wishlistRow as unknown as Wishlist);
         setItems(applyItemOrder((itemsData || []) as WishlistItem[], slug));
       }
     } catch (error) {
       console.error('Error loading wishlist:', error);
-      if (!isCancelled()) {
-        toast(t('wishlist.notFound'), 'error');
-        navigate('/explore', { replace: true });
-      }
+      if (!isCancelled()) setWishlist(null);
+
     } finally {
       if (!isCancelled()) setLoading(false);
     }
-  }, [slug, navigate, t, toast]);
+  }, [slug]);
 
   useEffect(() => {
     const signal = { cancelled: false };
     setLoading(true);
+    setWishlist(null);
     void loadWishlist(signal);
     return () => {
       signal.cancelled = true;
@@ -446,23 +344,17 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
     return new Intl.NumberFormat().format(sats);
   }
 
-  function handleGiftClick(item: WishlistItem | null = null) {
+  function handleGiftClick(item: WishlistItem | null = null, presetSats?: number) {
+    if (!canGift) return;
+    if (!hasLightning && hasOnchain) setPaymentTab('onchain');
     setSelectedItem(item);
-    const amount = item ? String(item.price_sats - item.sats_raised) : giftForm.amount;
+    const amount = item ? String(item.price_sats - item.sats_raised) : presetSats ? String(presetSats) : giftForm.amount;
     const preset = SAT_PRESETS.find((p) => String(p.value) === amount);
     setAmountPreset(preset ? preset.value : amount ? 'custom' : 'custom');
     setGiftForm((prev) => ({
       ...prev,
       amount,
     }));
-    setShowGiftModal(true);
-  }
-
-  /** Open the payment flow pre-filled for a subscription tier (real invoice path). */
-  function openGiftFor(amountSats: number, message: string) {
-    setSelectedItem(null);
-    setAmountPreset('custom');
-    setGiftForm((prev) => ({ ...prev, amount: String(amountSats), message }));
     setShowGiftModal(true);
   }
 
@@ -514,7 +406,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
     const hasLightning = Boolean(lightningAddr && !isDummyPaymentTarget(lightningAddr));
     const hasOnchain = Boolean(onchain && !isDummyPaymentTarget(onchain));
 
-    if (!isDemoWishlist && !hasLightning && !hasOnchain && !(method === 'nostr' && npubOrHex)) {
+    if (!hasLightning && !hasOnchain && !(method === 'nostr' && npubOrHex)) {
       toast('This creator has no Lightning or on-chain address yet.', 'error');
       return false;
     }
@@ -534,7 +426,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
         toast('This creator has no on-chain address. Use Lightning or buy the product.', 'error');
         return false;
       }
-      setMockInvoice(onchain);
+      setPaymentValue(onchain);
       setPaymentUri(uri);
       setPaymentQrUrl(getQrImageUrl(uri, 280));
       setPaymentCountdown(180);
@@ -595,7 +487,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
           return false;
         }
         setZapInvoice(inv.bolt11);
-        setMockInvoice(inv.bolt11);
+        setPaymentValue(inv.bolt11);
         setPaymentUri(bolt11Uri);
         setPaymentQrUrl(getQrImageUrl(bolt11Uri, 280));
         setPaymentCountdown(180);
@@ -621,7 +513,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
             return false;
           }
           setZapInvoice(inv.bolt11);
-          setMockInvoice(inv.bolt11);
+          setPaymentValue(inv.bolt11);
           setPaymentUri(bolt11Uri);
           setPaymentQrUrl(getQrImageUrl(bolt11Uri, 280));
           toast('Lightning invoice ready — pay in your wallet. Totals update after confirmation.', 'info');
@@ -631,7 +523,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
             toast('This creator has no Lightning address. Try on-chain if available, or buy the product.', 'error');
             return false;
           }
-          setMockInvoice(lightningAddr);
+          setPaymentValue(lightningAddr);
           setPaymentUri(lnUri);
           setPaymentQrUrl(getQrImageUrl(lnUri, 280));
           toast(inv.error || 'Could not fetch bolt11 — QR is the Lightning address, not an invoice.', 'info');
@@ -645,14 +537,10 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
         toast('This creator has no Lightning address. Try on-chain if available, or buy the product.', 'error');
         return false;
       }
-      setMockInvoice(lightningAddr);
+      setPaymentValue(lightningAddr);
       setPaymentUri(lnUri);
       setPaymentQrUrl(getQrImageUrl(lnUri, 280));
-    } else if (isDemoWishlist) {
-      const demoRef = `demo:pending:${wishlist.id}:${amountSats}:${Date.now()}`;
-      setMockInvoice(demoRef);
-      setPaymentUri('');
-      setPaymentQrUrl(getQrImageUrl(`Demo invoice — pay ${amountSats} sats to support ${wishlist.title}`, 280));
+
     } else {
       toast('This creator has no Lightning address. Try on-chain if available, or buy the product.', 'error');
       return false;
@@ -664,7 +552,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
 
   async function handleGiftSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (processing || !wishlist) return;
+    if (processing || !wishlist || submitBlocked) return;
 
     const amountSats = Number.parseInt(giftForm.amount, 10);
     if (!Number.isFinite(amountSats) || amountSats <= 0) {
@@ -681,7 +569,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
     const hasLightning = Boolean(lightningAddr) && !isDummyPaymentTarget(lightningAddr);
     const hasOnchain = Boolean(onchain) && !isDummyPaymentTarget(onchain);
     const hasNostrKey = Boolean(wishlist.creator?.nostr_pubkey?.trim());
-    if (!isDemoWishlist && !hasLightning && !hasOnchain && !(paymentTab === 'nostr' && hasNostrKey)) {
+    if (!hasLightning && !hasOnchain && !(paymentTab === 'nostr' && hasNostrKey)) {
       toast('This creator has no Lightning or on-chain address yet.', 'error');
       return;
     }
@@ -696,9 +584,9 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
       setShowGiftModal(false);
       setShowGiftSuccess(false);
       setShowPaymentModal(true);
-      if (!isDemoWishlist) {
+
         await recordGiftIntent(amountSats, paymentTab === 'onchain' ? 'onchain' : paymentTab === 'nostr' ? 'nostr' : 'lightning');
-      }
+
     } catch (error) {
       console.error('Error processing gift:', error);
       toast(error instanceof Error ? error.message : 'Could not start gift', 'error');
@@ -814,14 +702,12 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
     return (
       <div className="min-h-screen bg-charcoal-950 flex items-center justify-center">
         <Card className="p-12 text-center max-w-md" variant="glass">
-          <Gift size={64} className="text-gray-600 mx-auto mb-4" />
+          <Gift size={64} className="text-[#c4b8d4] mx-auto mb-4" />
           <h2 className="text-3xl font-black text-white mb-2">{t('wishlist.notFound')}</h2>
           <p className="text-gray-400 mb-6">{t('wishlist.notFoundDesc')}</p>
-          <Link href="/explore">
-            <Button variant="bitcoin">
+          <Link href="/explore" className="inline-flex min-h-12 items-center text-neon-cyan-300">
               <ArrowLeft size={18} className="mr-2" />
               {t('wishlist.explore')}
-            </Button>
           </Link>
         </Card>
       </div>
@@ -870,100 +756,30 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  const isOwner =
-    Boolean(user && wishlist?.creator_id && user.id === wishlist.creator_id) ||
-    Boolean(user && profile?.username && wishlist?.creator?.username === profile.username);
+  const isOwner = Boolean(user && !isDemoUser && wishlist.creator_id === user.id);
 
-  const handleSubscribe = async (tierId = 'supporter') => {
-    if (!wishlist) return;
-    if (subscriptionMode === 'demo') {
-      subscribeLocal(wishlist.slug, tierId);
-      refreshSubscription();
-      toast('Unlocks on this device until Lightning webhooks exist', 'info');
-      return;
-    }
-    // Real gate: the fan pays an invoice tagged for the webhook, and only the
-    // settled invoice writes the subscription row that unlocks the feed.
-    const invoice = await createSubscriptionInvoice({
-      creatorId: wishlist.creator_id,
-      subscriberId: user?.id,
-      tierId,
-      creatorSlug: wishlist.creator.username,
-    });
-    if (invoice.ok && invoice.checkoutLink) {
-      window.open(invoice.checkoutLink, '_blank', 'noopener,noreferrer');
-      toast(
-        `Invoice for ${(invoice.amountSats ?? subscriptionTierSats(tierId)).toLocaleString()} sats opened — the feed unlocks when it settles.`,
-        'info'
-      );
-      return;
-    }
-    // No invoice proxy on this deployment: offer the creator's own Lightning
-    // address instead of pretending a click subscribed anyone.
-    openGiftFor(subscriptionTierSats(tierId), `Subscription (${tierId}) for ${wishlist.title}`);
-    toast(invoice.error ?? 'Subscriptions activate once the Lightning invoice settles.', 'info');
-  };
-
-  const isCreatorSurface = wishlist.card_style === 'creator';
-  const creatorPosts = mockCreatorPosts[wishlist.slug] || [];
-  const showSubscribe = isCreatorSurface || isDemoWishlist;
   const creatorInitial = (wishlist.creator.username?.[0] || '?').toUpperCase();
   const lightningAddr = wishlist.creator.lightning_address?.trim() || '';
   const hasLightning = Boolean(lightningAddr) && !isDummyPaymentTarget(lightningAddr);
   const hasOnchain = Boolean(onchainAddress?.trim()) && !isDummyPaymentTarget(onchainAddress || '');
   const hasSilent = Boolean(silentAddress?.trim());
   const hasNostrKey = Boolean(wishlist.creator.nostr_pubkey?.trim());
-  const noPayDestinations = !isDemoWishlist && !hasLightning && !hasOnchain;
+  const noPayDestinations = !hasLightning && !hasOnchain;
   // A silent-only creator can still be paid — just not by an invoice Katoa builds.
   const silentOnly = noPayDestinations && hasSilent;
   const methodBlocked =
-    !isDemoWishlist &&
+
     ((paymentTab === 'onchain' && !hasOnchain) ||
       (paymentTab === 'lightning' && !hasLightning) ||
       (paymentTab === 'nostr' && !hasLightning && !hasNostrKey));
-  const submitBlocked = noPayDestinations || methodBlocked;
-  const invoiceExpired = paymentCountdown === 0 && !isDemoWishlist && showPaymentModal;
-
-  const handleUnsubscribe = async () => {
-    if (!wishlist) return;
-    if (subscriptionMode === 'demo') {
-      unsubscribe(subscribedKey ?? wishlist.slug);
-      refreshSubscription();
-      toast(t('creator.unsubscribed'), 'info');
-      return;
-    }
-    const cancelled = await cancelDbSubscription(subscribedKey ?? wishlist.slug);
-    refreshSubscription();
-    toast(
-      cancelled ? t('creator.unsubscribed') : 'Could not cancel the subscription — try again.',
-      cancelled ? 'info' : 'error'
-    );
-  };
+  const canGift = isMvpReady() && !isDemoUser && (!noPayDestinations || hasSilent);
+  const submitBlocked = !canGift || noPayDestinations || methodBlocked;
+  const invoiceExpired = paymentCountdown === 0 && showPaymentModal;
 
   async function handleOwnerImportProduct(product: ParsedProduct) {
     if (!wishlist) return;
-    if (isDemoWishlist) {
-      const id = `local-${Date.now()}`;
-      setItems((prev) => [
-        ...prev,
-        {
-          id,
-          wishlist_id: wishlist.id,
-          title: product.title,
-          description: product.description,
-          price_sats: product.price_sats || 21000,
-          sats_raised: 0,
-          image_url: product.image_url || null,
-          video_url: null,
-          merchant_link: product.product_url,
-          is_funded: false,
-          sort_order: prev.length + 1,
-        },
-      ]);
-      toast('Demo item added locally (not saved to server)', 'success');
-      return;
-    }
-    if (!user) {
+
+    if (!isOwner) {
       toast('Sign in to add products', 'error');
       return;
     }
@@ -1002,6 +818,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
       <PageMeta
         title={wishlist.title}
         description={wishlist.description?.slice(0, 160) || `Support ${wishlist.creator.username}'s wishlist with Bitcoin on KATOA.`}
+        noindex={wishlist.visibility !== 'public'}
         path={`/wishlist/${slug}`}
         image={wishlist.cover_image || undefined}
         ogVideo={wishlist.cover_video_url || undefined}
@@ -1012,15 +829,9 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
           dangerouslySetInnerHTML={{ __html: toJsonLdScript(videoObjectSchema) }}
         />
       )}
-      {isDemoWishlist && (
-        <div className="bg-bitcoin-orange-500/10 border-b border-bitcoin-orange-500/30 px-4 py-2.5 text-center text-sm text-bitcoin-orange-200 flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-bitcoin-orange-500/20 border border-bitcoin-orange-500/40">
-            Demo
-          </span>
-          <span>Sample wishlist for preview — payments auto-complete after 3s. Not a live creator account.</span>
-        </div>
-      )}
-      {showDraftBanner && !showGiftModal && !showPaymentModal && !showGiftSuccess && (
+
+      {!isMvpReady() && <p role="status" className="text-center py-3 text-sm text-amber-200">{published[language][13]}</p>}
+      {canGift && showDraftBanner && !showGiftModal && !showPaymentModal && !showGiftSuccess && (
         <div className="flex items-center justify-center gap-3 px-4 py-1.5 text-sm text-gray-400 border-b border-white/10 bg-white/[0.03]">
           <button
             type="button"
@@ -1061,7 +872,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
           <Breadcrumbs items={resolvedBreadcrumbs} className="pt-4 mb-2" />
         )}
 
-        <Card variant="glass" className="relative z-10 -mt-16 sm:-mt-24 p-5 sm:p-7 mb-10">
+        <Card variant="glass" className="relative z-10 mt-4 p-5 sm:p-7 mb-10">
           <div className="flex flex-col lg:flex-row lg:items-start gap-6">
             <div className="flex items-start gap-4 flex-1 min-w-0">
               {wishlist.creator.avatar_url ? (
@@ -1078,7 +889,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <VisibilityBadge
-                    visibility={isDemoWishlist ? 'public' : wishlist.visibility || 'public'}
+                    visibility={wishlist.visibility || 'public'}
                   />
                   {wishlist.country_flag && (
                     <span
@@ -1099,7 +910,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
                 </h1>
                 <p className="text-sm text-gray-400 mt-1">
                   <Link
-                    href={`/u/${wishlist.creator.username}`}
+                    href={`/u/${encodeURIComponent(wishlist.creator.username)}`}
                     className="hover:text-bitcoin-orange-400 transition-colors"
                   >
                     @{wishlist.creator.username}
@@ -1119,7 +930,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
                 title={wishlist.title}
                 description={wishlist.description}
               />
-              <Button variant="bitcoin" onClick={() => handleGiftClick()} className="min-h-[44px]">
+              <Button variant="bitcoin" disabled={!canGift} onClick={() => handleGiftClick()} className="min-h-[48px]">
                 <Gift size={18} className="mr-2" />
                 {t('wishlist.sendGift')}
               </Button>
@@ -1138,28 +949,6 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
           )}
         </Card>
 
-        {subscribed && (
-          <ManageSubscriptionPanel
-            creatorSlug={subscribedKey ?? wishlist.slug}
-            state={subscriptionState}
-            onUnsubscribe={handleUnsubscribe}
-            t={t}
-          />
-        )}
-
-        {creatorPosts.length > 0 && (
-          <CreatorPostFeed
-            creatorName={wishlist.creator.username}
-            creatorId={wishlist.creator_id}
-            subscriberCount={wishlist.subscriber_count}
-            posts={creatorPosts}
-            subscribed={subscribed}
-            onSubscribe={() => void handleSubscribe()}
-            onTip={() => handleGiftClick()}
-            t={t}
-          />
-        )}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-14">
           <div className="lg:col-span-8 space-y-8">
             <Card variant="glass" className="p-5 sm:p-7" title="Creator information">
@@ -1168,7 +957,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
                   {creatorInitial}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <Link href={`/u/${wishlist.creator.username}`} className="text-white font-bold text-lg leading-tight hover:text-bitcoin-orange-300 transition-colors">
+                  <Link href={`/u/${encodeURIComponent(wishlist.creator.username)}`} className="text-white font-bold text-lg leading-tight hover:text-bitcoin-orange-300 transition-colors">
                     {wishlist.creator.username}
                   </Link>
                   {wishlist.creator.lightning_address && (
@@ -1248,19 +1037,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
 
             <MilestoneBanner percent={totalProgress} />
 
-            <ActivityFeed
-              items={
-                isDemoWishlist
-                  ? [
-                      { id: 'a1', label: 'Anonymous gifter', amountSats: 21000, ago: '2h ago', isDemo: true },
-                      { id: 'a2', label: 'Nostr supporter', amountSats: 5000, ago: '1d ago', isDemo: true },
-                      { id: 'a3', label: 'Community member', amountSats: 10000, ago: '3d ago', isDemo: true },
-                    ]
-                  : []
-              }
-            />
-
-            {(isOwner || isDemoWishlist) && (
+            {isOwner && (
               <div className="space-y-3">
                 <ProductUrlImport compact onImport={handleOwnerImportProduct} />
                 <NostrPublishWishlist
@@ -1276,15 +1053,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
               </div>
             )}
 
-            <TipMenu
-              onSelect={(sats) => {
-                setGiftForm((prev) => ({ ...prev, amount: String(sats) }));
-                setAmountPreset(
-                  SAT_PRESETS.some((p) => p.value === sats) ? sats : 'custom'
-                );
-                handleGiftClick();
-              }}
-            />
+            {canGift && !silentOnly && <TipMenu onSelect={sats => handleGiftClick(null, sats)} />}
 
             <Card variant="glass" className="p-5 space-y-3">
               <TrustProofStrip compact />
@@ -1292,12 +1061,13 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
                 variant="bitcoin"
                 className="w-full font-black text-lg py-4 min-h-[52px] wishlist-jewel-ring"
                 onClick={() => handleGiftClick()}
+                disabled={!canGift}
                 title="Support this wishlist with Bitcoin"
               >
                 <Gift size={20} className="mr-2" />
                 {t('wishlist.sendGift')}
               </Button>
-              {onchainAddress ? (
+              {canGift && onchainAddress ? (
                 <Button
                   variant="outline"
                   className="w-full min-h-[44px]"
@@ -1340,15 +1110,6 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
             </Card>
           </aside>
         </div>
-
-        {showSubscribe && (
-          <div className="mb-14 py-10 px-4 sm:px-6 lg:px-8 -mx-4 sm:-mx-6 lg:-mx-8 rounded-3xl border border-white/10 bg-white/[0.02]">
-            <SubscriptionTiers
-              creatorName={wishlist.creator.username}
-              onSubscribe={(tierId) => handleSubscribe(tierId)}
-            />
-          </div>
-        )}
 
         <div className="space-y-8 pb-20">
           <div className="flex items-center gap-3">
@@ -1457,7 +1218,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
                           <Button
                             className={`flex-1 font-bold text-base sm:text-lg py-4 min-h-[52px] ${item.is_funded ? 'bg-gradient-to-r from-emerald-500 to-cyan-600 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-[0_0_20px_rgba(255,135,0,0.3)]'}`}
                             onClick={() => handleGiftClick(item)}
-                            disabled={item.is_funded}
+                            disabled={!canGift || item.is_funded}
                             title={item.is_funded ? "This item is fully funded" : "Support this item with sats"}
                           >
                             {item.is_funded ? (
@@ -1696,49 +1457,30 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
         onClose={() => dismissPaymentModal('cancel')}
         title={giftIntent?.method === 'onchain' ? 'Pay on-chain' : 'Pay with Lightning'}
       >
-        <CinematicCheckout amountSats={giftIntent?.amount} recipient={wishlist.creator.username} isDemo={isDemoWishlist} onBack={() => dismissPaymentModal('cancel')}>
+        <CinematicCheckout amountSats={giftIntent?.amount} recipient={wishlist.creator.username} isDemo={false} onBack={() => dismissPaymentModal('cancel')}>
           <div className="space-y-5">
             <MobileCheckoutSummary
             amountSats={giftIntent?.amount}
             method={giftIntent?.method}
             recipient={wishlist.creator.username}
-            isDemo={isDemoWishlist}
+            isDemo={false}
           />
-          <PaymentStatusStepper status={isDemoWishlist ? 'demo' : 'invoice-created'} />
-          <PaymentActivityTimeline status={isDemoWishlist ? 'demo' : invoiceExpired ? 'expired' : 'pending'} compact />
+          <PaymentStatusStepper status="pending" />
+          <PaymentActivityTimeline status={invoiceExpired ? 'expired' : 'pending'} compact />
           <SupporterTrustSummary
             username={wishlist.creator.username}
             lightning={hasLightning ? lightningAddr : null}
             onchain={hasOnchain ? onchainAddress : null}
             silent={hasSilent ? silentAddress : null}
-            isDemo={isDemoWishlist}
+            isDemo={false}
           />
           <PaymentDetailDisclosure
             method={giftIntent?.method === 'onchain' ? 'Bitcoin on-chain' : giftIntent?.method === 'nostr' ? 'Nostr Zap' : 'Lightning'}
             rail={giftIntent?.method === 'onchain' ? 'onchain' : giftIntent?.method === 'nostr' ? 'nostr' : 'lightning'}
             destination={giftIntent?.method === 'onchain' ? onchainAddress : lightningAddr}
             amountSats={giftIntent?.amount}
-            isDemo={isDemoWishlist}
+            isDemo={false}
           />
-
-          {isDemoWishlist && (
-            <div className="rounded-xl border border-bitcoin-orange-500/30 bg-bitcoin-orange-500/10 p-3" role="status">
-              <div className="flex items-center gap-2 text-bitcoin-orange-300 text-sm font-semibold mb-2">
-                <Loader2 size={16} className={demoAutoProgress < 100 ? 'animate-spin' : ''} />
-                Demo gift auto-completing…
-                <DemoBadge label="Demo" />
-              </div>
-              <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-bitcoin-orange-500 to-amber-400 transition-all duration-100"
-                  style={{ width: `${demoAutoProgress}%` }}
-                />
-              </div>
-              <p className="text-[11px] text-gray-400 mt-2">
-                Preview only — no real payment. Live wishlists use your wallet.
-              </p>
-            </div>
-          )}
 
           {invoiceExpired && (
             <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-4" role="alert">
@@ -1771,14 +1513,14 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
             </label>
             <div className="flex gap-2">
               <input
-                value={paymentUri || mockInvoice}
+                value={paymentUri || paymentValue}
                 readOnly
                 className="flex-1 min-w-0 px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white text-sm font-mono min-h-[48px]"
                 aria-label="Payment URI or reference"
               />
               <Button
                 variant="outline"
-                onClick={() => void handleCopyInvoice(paymentUri || mockInvoice)}
+                onClick={() => void handleCopyInvoice(paymentUri || paymentValue)}
                 aria-label={copiedPayment ? 'Payment details copied' : 'Copy payment details'}
                 className="min-h-[48px] min-w-[48px]"
               >
@@ -1787,7 +1529,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
             </div>
           </div>
 
-          {paymentUri && !isDemoWishlist && !invoiceExpired && <WalletDeepLinks paymentUri={paymentUri} />}
+          {paymentUri && !invoiceExpired && <WalletDeepLinks paymentUri={paymentUri} />}
 
           {selectedItem?.merchant_link && (
             <a
@@ -1809,9 +1551,8 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
 
           {!invoiceExpired && (
             <p className="text-xs text-gray-500 text-center leading-relaxed">
-              {isDemoWishlist
-                ? 'Demo mode simulates a gift. Real pages never mark funded from the browser alone.'
-                : 'Pay from your wallet. Funding totals update only after payment is confirmed on the server — this page will not bump sats raised.'}
+              Pay from your wallet. Funding totals update only after the server confirms payment.
+
             </p>
           )}
 
@@ -1877,18 +1618,15 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
           onShare={() => void handleShareWishlist()}
           amountSats={giftIntent?.amount}
           method={giftIntent?.method}
-          status={isDemoWishlist ? 'demo' : 'pending'}
+          status="pending"
           buyUrl={selectedItem?.merchant_link}
           buyLabel={
             selectedItem?.merchant_link?.includes('amazon')
               ? 'Still want to buy on Amazon?'
               : 'Buy this product for them'
           }
-          message={
-            isDemoWishlist
-              ? 'Demo gift complete. Not a live settlement. Try “Buy product” on an item with a merchant link — or fund with sats again.'
-              : 'If you paid in your wallet, confirmed sats appear after the server records them. This page does not mark the list funded.'
-          }
+          message="If you paid in your wallet, confirmed sats appear after the server records them. This page does not mark the list funded."
+
         />
       </Modal>
 
@@ -1900,7 +1638,7 @@ export function WishlistPage({ slug, breadcrumbItems = [] }: { slug: string; bre
         title={wishlist ? `Send to ${wishlist.title}` : 'Send Bitcoin'}
       />
 
-      {!showGiftModal && !showPaymentModal && !showGiftSuccess && (
+      {canGift && !showGiftModal && !showPaymentModal && !showGiftSuccess && (
         <MobileStickyCta>
           <Button
             className="w-full bg-gradient-to-r from-bitcoin-orange-500 to-amber-600 font-bold min-h-[48px] text-sm"

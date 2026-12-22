@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
- * Write <target>/feed.xml (default dist/) from the public pages already in
- * the sitemap list. Dates are the file mtime of this generator's first ship —
- * not fake news dates.
- *
- * The committed public/feed.xml is a stable seed and is never rewritten.
+ * Write RSS and JSON Feed from the same public page list. Omit unknown
+ * publication dates. Only explicitly passing --out public updates seeds.
  *
  * Run: node scripts/build-rss.mjs [--out <dir>]
  */
@@ -20,17 +17,17 @@ function resolveOutDir(argv) {
 }
 const OUT_DIR = resolveOutDir(process.argv.slice(2))
 const SITE = 'https://katoa.org'
-const DAY = '2026-10-19'
 const PAGES = [
-  ['/', 'Katoa', 'Zero-fee creator support on Bitcoin Lightning. No bank account. No KYC.'],
-  ['/explore', 'Explore', 'Creators you can support, listed in the open.'],
-  ['/about', 'About', 'What Katoa is, and what it refuses to charge.'],
-  ['/pricing', 'Pricing', 'The fee is zero. This page says what that means.'],
-  ['/faq', 'FAQ', 'Plain answers: fees, KYC, and how a payment lands.'],
-  ['/creators', 'For creators', 'How a creator receives support.'],
+  ['/', 'Katoa', 'Preview Bitcoin wishlists and creator profiles. Real payments are off.'],
+  ['/demo', 'Try the demo', 'Explore sample posts and wishlists without sending money.'],
+  ['/explore', 'Explore', 'Browse the creator discovery interface.'],
+  ['/about', 'About', 'What Katoa is building for creators.'],
+  ['/pricing', 'Pricing', 'Read the current pricing proposal and limitations.'],
+  ['/faq', 'FAQ', 'Questions about Bitcoin and creator support.'],
+  ['/creators', 'For creators', 'Learn how a creator page works.'],
   ['/creators/guidelines', 'Creator guidelines', 'The rules a creator page has to follow.'],
-  ['/verify', 'Verify', 'Check a creator page before you pay.'],
-  ['/comparison', 'Comparison', 'How Katoa sits next to a platform that takes a cut.'],
+  ['/verify', 'Verify', 'Check a Katoa release.'],
+  ['/comparison', 'Comparison', 'Compare creator support models.'],
   ['/security', 'Security', 'How the site treats keys and payments.'],
 ]
 
@@ -44,7 +41,6 @@ const items = PAGES.map(([path, title, desc]) => {
       <title>${esc(title)}</title>
       <link>${link}</link>
       <guid isPermaLink="true">${link}</guid>
-      <pubDate>${new Date(DAY + 'T12:00:00Z').toUTCString()}</pubDate>
       <description>${esc(desc)}</description>
     </item>`
 }).join('\n')
@@ -52,7 +48,7 @@ const items = PAGES.map(([path, title, desc]) => {
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Katoa — zero-fee creator support</title>
+    <title>Katoa — Bitcoin creator preview</title>
     <link>${SITE}</link>
     <description>Creator pages and the rules around them. Own pages only. Sibling news is not mixed in.</description>
     <language>en</language>
@@ -62,5 +58,12 @@ ${items}
 </rss>
 `
 mkdirSync(OUT_DIR, { recursive: true })
+const title = 'Katoa — Bitcoin creator preview'
+const description = 'Explore sample projects and the rules for creator pages. No real payments in this preview.'
+const feed = {
+  version: 'https://jsonfeed.org/version/1.1', title, home_page_url: SITE, feed_url: `${SITE}/feed.json`, description,
+  items: PAGES.map(([path, name, text]) => ({ id: SITE + path, url: SITE + path, title: name, content_text: text, tags: ['own-page'] })),
+}
+writeFileSync(join(OUT_DIR, 'feed.json'), JSON.stringify(feed, null, 2) + '\n')
 writeFileSync(join(OUT_DIR, 'feed.xml'), xml)
 console.log(`feed.xml ${PAGES.length} items → ${join(OUT_DIR, 'feed.xml')}`)

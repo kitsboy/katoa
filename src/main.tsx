@@ -98,8 +98,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         // sw.js uses skipWaiting + clients.claim, so a new worker can take
         // control of this tab while we are still running old assets — that
         // fires controllerchange and is the most reliable update signal.
+        let controlled = Boolean(navigator.serviceWorker.controller);
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!requestedReload) showUpdateBanner();
+          // clients.claim() on a first visit is not a version change.
+          if (controlled && !requestedReload) showUpdateBanner();
+          controlled = Boolean(navigator.serviceWorker.controller);
         });
         // Long-lived tabs: re-check hourly and when the tab regains focus.
         const poll = () => {
