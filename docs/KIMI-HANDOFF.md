@@ -1,3 +1,37 @@
+## Session — 2026-12-22 · Pull + OnlyFans MVP gap review (Grok M3)
+
+**Chat topic:** Git pull, then an honest gap list for a Bitcoin Layer 1 + Layer 2 OnlyFans with Nostr. No product code this session.
+
+**Done:**
+- Stashed local work that blocked the first pull, then fast-forwarded to `9c11c52` and reviewed that tree.
+- Wrote two lists in chat: gates that block an MVP, and the full finish list. Named five UI upgrades: feed-first `/u/:username`, one pay sheet, a real lock, a studio that publishes, a fan home.
+- Rebased this note onto PR #3 (`14fdfac`). The gap list in chat describes `9c11c52`, before that PR.
+
+**What PR #3 already changed (do not redo):**
+- `posts` table and private storage policy: `supabase/migrations/20261221010000_private_posts.sql`.
+- `PublishingStudio` inserts into `posts`.
+- Staged creator destinations and `bound_payments`: `20261221020000_bound_payments.sql`. No provider credentials and no invoice creation in that migration.
+- Signed NIP-05 claims, demo isolation, creator profiles, fan discovery.
+- Kimi’s note below still stands: this is a preview, not a paid launch. Do not set readiness true. Frontend deploy does not provision Supabase.
+
+**Decisions:**
+- MVP is still a real creator, a real post, and a settled payment that unlocks it on another device. Sample Luna stays on `/demo`. `mockCreatorPosts` remains for the demo components.
+- Multi-creator invoices must go to that creator’s own Lightning or on-chain destination. A shared node wallet would custody the sats.
+- A 30-day invoice is enough for the first paid month. BOLT12 waits.
+- Adult mode stays off until there is an age gate and a named operator.
+
+**Still to do (next session):**
+- Keep `stash@{0}` (`wip-payment-pipes-before-pull-2026-12-21`). It is on this Mac only. Kimi’s checkout did not have it. Diff it against PR #3 before applying. Do not drop it.
+- Staging: apply migrations, prove private media is not anonymously fetchable, then one creator-owned Lightning invoice and one on-chain payment that settle server-side.
+- `isMvpReady()` stays false until that proof exists.
+
+**Git state:**
+- Gap review baseline: `9c11c52`.
+- PR #3 head this note rebases onto: `14fdfac`.
+- Stash: `stash@{0}` payment-pipes (local only). Older stashes `stash@{1}` and `stash@{2}` were already there. Leave them.
+
+**Next for Kimi:** Fold this summary into MASTER-BRAIN. Ops still owns staging migrations, secrets, webhook, watcher cron, and a funded check. No raw chat log.
+
 ## Session — 2026-12-21 · Creator preview, not paid launch (Kimi)
 
 Cam authorized commit and push. PR #3, from 9c11c52: mobile navigation and rates, creator-first profiles, publishing and private storage, fan discovery, demo isolation, signed NIP-05 claims, staged settlement and upgrade migrations. Frontend deployment does not provision Supabase. No wallet activity. Do not set readiness true.

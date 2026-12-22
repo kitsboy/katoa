@@ -1,14 +1,10 @@
-# katoa — Last Updated 2026-09-22 by Buffy
+# katoa — Last Updated 2026-12-22 by Grok
 
-**Brief:** Hardened Google OAuth with PKCE and added a staged, server-verified Nostr challenge login without activating live auth infrastructure.
+**Brief:** Pull plus an MVP gap review. No product code from this chat. Rebased onto PR #3.
 
 **Done:**
-- Supabase browser auth now explicitly uses PKCE with persistent sessions and token refresh.
-- Google OAuth now uses a safe internal callback route and rejects unsafe `next` redirects; unnecessary offline/forced-consent parameters were removed.
-- Added server-verified Nostr challenge login source: NIP-07 kind `22242`, short expiration, domain binding, atomic replay protection, and Supabase token exchange.
-- Added staged migration and Edge Function source; no Supabase migration, provider credential, secret, or deployment was changed.
-- Added auth security tests.
+- Reviewed `9c11c52`, then rebasing found PR #3 (`14fdfac`) already on origin.
+- Stashed the older payment-pipes batch as `stash@{0}` (`wip-payment-pipes-before-pull-2026-12-21`). Kimi’s checkout does not have that stash.
+- Named the MVP gates in chat. Treat that list as the pre-PR picture. Private posts and `PublishingStudio` now exist in code. Settlement is still staged, with no live invoice.
 
-**Verification:** 313 tests passed across 47 files; typecheck, lint, security gate, build, 26/26 prerendered routes, and source/dist asset-reference guards passed. Existing Vite chunk-size, dynamic-import, and Browserslist warnings remain non-blocking.
-
-**Git state:** Auth hardening source commit `23f8c3d` is pushed to `origin/main`. Nostr remains implemented-but-not-deployed pending Supabase review and configuration. No X/Twitter provider was added.
+**Git state:** Origin head at rebase time is `14fdfac`. Do not drop `stash@{0}`. Diff it against PR #3 before applying.
