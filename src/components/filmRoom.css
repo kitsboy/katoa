@@ -1,0 +1,246 @@
+.kr-shelf,
+.kr-room,
+.kr-copy,
+.kr-card,
+.kr-feature > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kr-shelf {
+  display: grid;
+  gap: 1rem;
+  background: radial-gradient(ellipse at top right, #492746, transparent 68%), #16131e;
+  border: 1px solid #ffffff20;
+  border-radius: 28px;
+  padding: clamp(0.85rem, 2.3vw, 2rem);
+}
+.kr-heading,
+.kr-heading span,
+.kr-card footer,
+.kr-copy > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.kr-heading h1 {
+  font-size: clamp(1.45rem, 3vw, 2.6rem);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.kr-heading span,
+.kr-card small,
+.kr-copy > small {
+  color: #ffd2a2;
+  font-weight: 650;
+  font-size: 0.84rem;
+}
+.kr-feature {
+  display: grid;
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 850px) {
+  .kr-feature {
+    grid-template-columns: 1.65fr 1fr;
+  }
+}
+.kr-stage,
+.kr-card > div {
+  position: relative;
+  background: #090910;
+  overflow: hidden;
+  border-radius: 16px;
+  aspect-ratio: 16/9;
+}
+.kr-stage button,
+.kr-stage img,
+.kr-room video,
+.kr-strip img,
+.kr-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kr-stage button:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 50%, #0009);
+}
+.kr-pill,
+.kr-stamp,
+.kr-card > div span {
+  position: absolute;
+  bottom: 9%;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  border-radius: 99px;
+  z-index: 1;
+  font-size: clamp(0.72rem, 1.2vw, 0.9rem);
+  font-weight: 750;
+}
+.kr-pill {
+  left: 4%;
+  background: #fff3de;
+  color: #211523;
+  padding: 0.8em 1.1em;
+}
+.kr-stamp,
+.kr-card > div span {
+  right: 4%;
+  padding: 0.45em 0.7em;
+  background: #080716ca;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .kr-stamp {
+    display: none;
+  }
+}
+.kr-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+.kr-strip button {
+  border: 2px solid transparent;
+  position: relative;
+  aspect-ratio: 2.35;
+  min-height: 46px;
+  border-radius: 11px;
+  overflow: hidden;
+  opacity: 0.76;
+}
+.kr-strip button[aria-pressed='true'] {
+  border-color: #ffcc91;
+  opacity: 1;
+}
+.kr-strip span {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  background: #000b;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font: 12px monospace;
+  color: white;
+}
+.kr-copy {
+  display: grid;
+  gap: 1rem;
+}
+.kr-copy h3 {
+  font-size: clamp(1.7rem, 3vw, 3.5rem);
+  letter-spacing: -0.048em;
+  font-weight: 850;
+  line-height: 1.04;
+}
+.kr-copy p,
+.kr-card p {
+  color: #d4cfdc;
+  line-height: 1.6;
+}
+.kr-copy a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #ffcf9c;
+  color: #241522;
+  border-radius: 14px;
+  font-weight: 800;
+  padding: 0.85rem;
+}
+.kr-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.kr-picker button {
+  min-height: 44px;
+  flex: auto;
+  border: 1px solid #ffffff35;
+  border-radius: 12px;
+  font-weight: 650;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.9rem;
+}
+.kr-picker button[aria-pressed='true'] {
+  background: #fff3de;
+  color: #251725;
+}
+.kr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  border-radius: 22px;
+  background: #ffffff08;
+  border: 1px solid #ffffff21;
+  padding: 0.85rem;
+  color: white;
+}
+.kr-card strong {
+  font-size: 1.24rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.kr-card svg {
+  display: inline;
+}
+.kr-card p {
+  flex: 1;
+  font-size: 0.94rem;
+}
+.kr-card progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #ffbd80;
+}
+.kr-card footer {
+  font-size: 0.9rem;
+}
+.kr-price {
+  display: inline-grid;
+  text-align: end;
+  font-weight: 750;
+  color: #ffcf9c;
+  font-variant-numeric: tabular-nums;
+}
+.kr-price small {
+  font-size: 0.76rem;
+  color: #c5becf;
+  font-weight: 500;
+}
+.kr-card:hover,
+.kr-picker button:hover,
+.kr-strip button:hover {
+  border-color: #ffcd90;
+  opacity: 1;
+}
+.kr-card:focus-visible,
+.kr-room button:focus-visible,
+.kr-shelf :focus-visible {
+  outline: 3px solid #70edff;
+  outline-offset: 2px;
+}
+.kr-stage button:focus-visible {
+  outline-offset: -5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kr-card img,
+  .kr-stage img {
+    transition: transform 0.45s ease;
+  }
+  .kr-card:hover img,
+  .kr-stage button:hover img {
+    transform: scale(1.04);
+  }
+}

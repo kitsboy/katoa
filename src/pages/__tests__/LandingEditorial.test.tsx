@@ -22,7 +22,7 @@ describe('editorial home', () => {
     ]);
     examples.forEach(link => {
       expect(link.querySelector('small')).toHaveTextContent(/\S/);
-      expect(link.querySelector('img')?.src).toContain('/images/mock/');
+      expect(link.querySelector('img')?.src).toMatch(/\/reels\/(paul|skate|maria)0\.webp$/);
     });
   });
 });

@@ -48,8 +48,8 @@ export function HomePage() {
   const edition = editions[language];
   const copy = live ? edition : { ...edition, create: edition.demo };
   const projects = [
-    { slug: 'maria-codes-live', image: 'pexels-a413517b26.jpeg', city: 'São Paulo', title: copy.code },
-    { slug: 'medellin-skate-park', image: 'pexels-2a6bfc8ddf.jpeg', city: 'Medellín', title: t('home.shot.title') },
+    { slug: 'maria-codes-live', image: 'maria0.webp', city: 'São Paulo', title: copy.code },
+    { slug: 'medellin-skate-park', image: 'skate0.webp', city: 'Medellín', title: t('home.shot.title') },
   ];
 
   return (
@@ -62,12 +62,12 @@ export function HomePage() {
       <section className="lp-container edition-chapter" aria-labelledby="home-discovery-heading">
         <div className="edition-row">
           <h2 id="home-discovery-heading">{copy.examples}</h2>
-          <Link href="/explore">{t('creator.browseAll')}<ArrowRight size={18} aria-hidden /></Link>
+          <Link href={live ? '/explore' : '/demo'}>{t('creator.browseAll')}<ArrowRight size={18} aria-hidden /></Link>
         </div>
         <div className="edition-grid">
           {projects.map(project => (
             <Link key={project.slug} href={`/demo?wishlist=${project.slug}`} className="lp-bento-card edition-story">
-              <img src={`/images/mock/${project.image}`} loading="lazy" alt="" />
+              <img src={`/reels/${project.image}`} loading="lazy" alt="" />
               <small>{t('demo.badge')} / {project.city}</small>
               <strong>{project.title}</strong>
               <ArrowUpRight aria-hidden />

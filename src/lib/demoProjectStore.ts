@@ -1,4 +1,4 @@
-import { mockWishlistItems, type MockWishlistItem } from '../data/mockWishlists';
+import { collection, type Edition } from '../data/demoFilms';
 import type { Project as DbProject, Visibility } from '../types/database';
 import { DEMO_USER_ID } from './demoAuth';
 import { getStorage, setStorage, STORAGE_KEYS } from './storage';
@@ -34,98 +34,66 @@ export type DemoWishlist = {
   items: DemoWishlistItem[];
 };
 
-export const DEMO_PROJECT_SLUGS = ['skate-colombia', 'studio-drops'] as const;
-
-export const DEMO_SEED_PROJECTS: DemoProject[] = [
-  {
-    id: 'demo-proj-skate',
+export function projectSlugFor(film: Edition) {
+  return film.reel === 'luna' ? 'studio-drops' : film.reel === 'skate' ? 'skate-colombia' : film.slug;
+}
+export function filmLink(slug?: string) {
+  const film = collection.find((f) => projectSlugFor(f) === slug || f.slug === slug);
+  return film ? `/demo?wishlist=${film.slug}` : '/demo';
+}
+export const DEMO_SEED_PROJECTS: DemoProject[] = [...collection]
+  .sort((a, b) => Number(b.reel === 'skate') - Number(a.reel === 'skate'))
+  .map((f) => ({
+    id: `demo-proj-${f.reel === 'luna' ? 'studio' : f.reel}`,
     creator_id: DEMO_USER_ID,
-    title: 'Skate Colombia',
-    description:
-      'A community skatepark and youth program in Medellín — ramps, safety gear, and after-school sessions.',
-    slug: 'skate-colombia',
-    background_url: '/images/mock/pexels-2a6bfc8ddf.jpeg',
+    title: f.reel === 'luna' ? 'Studio drops' : f.reel === 'skate' ? 'Skate Colombia' : f.title,
+    slug: projectSlugFor(f),
+    description: f.description,
+    background_url: f.cover_image,
     wallet_address: null,
-    lightning_address: 'demo@getalby.com',
+    lightning_address: null,
     nostr_pubkey: null,
-    visibility: 'public',
-    created_at: '2026-06-01T00:00:00Z',
-    wishlist_count: 5,
-  },
-  {
-    id: 'demo-proj-studio',
-    creator_id: DEMO_USER_ID,
-    title: 'Studio drops',
-    description:
-      'Members-only video series funded directly in sats. Draft until you’re ready to publish.',
-    slug: 'studio-drops',
-    background_url: '/images/mock/pexels-7867fa1faf.jpeg',
-    wallet_address: null,
-    lightning_address: 'demo@getalby.com',
-    nostr_pubkey: null,
-    visibility: 'draft',
-    created_at: '2026-07-12T00:00:00Z',
-    wishlist_count: 2,
-  },
-];
-
-function slugify(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-}
-
-function toItem(item: MockWishlistItem): DemoWishlistItem {
-  return {
-    id: item.id,
-    title: item.title,
-    description: item.description,
-    price_sats: item.price_sats,
-    sats_raised: item.sats_raised,
-    product_url: item.product_url,
-    merchant: item.merchant,
-    image_url: item.image_url,
-    is_funded: item.is_funded,
-    sort_order: item.sort_order,
-  };
-}
-
-function wishlistFromItem(
-  projectId: string,
-  item: MockWishlistItem,
-  visibility: Visibility,
-  idPrefix: string,
-  createdAt: string
-): DemoWishlist {
-  return {
-    id: `${idPrefix}-${item.id}`,
-    project_id: projectId,
-    title: item.title,
-    description: item.description,
-    slug: slugify(item.title) || item.id,
-    visibility,
-    total_sats_raised: item.sats_raised,
-    total_sats_goal: item.price_sats,
-    created_at: createdAt,
-    items: [toItem(item)],
-  };
-}
+    visibility: f.reel === 'luna' ? 'draft' : 'public',
+    created_at: '2026-12-21T00:00:00Z',
+    wishlist_count: f.lines.length,
+  }));
+export const DEMO_PROJECT_SLUGS = DEMO_SEED_PROJECTS.map((p) => p.slug);
 
 export function seedWishlistsForSlug(projectId: string, slug: string): DemoWishlist[] {
-  if (slug === 'skate-colombia') {
-    return (mockWishlistItems['mock-featured'] || []).map((item) =>
-      wishlistFromItem(projectId, item, 'public', 'demo-wl-skate', '2026-06-01T00:00:00Z')
-    );
-  }
-  if (slug === 'studio-drops') {
-    return (mockWishlistItems['mock-video-001'] || []).map((item) =>
-      wishlistFromItem(projectId, item, 'draft', 'demo-wl-studio', '2026-07-12T00:00:00Z')
-    );
-  }
-  return [];
+  const film = collection.find((f) => projectSlugFor(f) === slug);
+  const project = DEMO_SEED_PROJECTS.find((p) => p.slug === slug && p.id === projectId);
+  if (!film || !project) return [];
+  let remaining = film.raised;
+  return film.lines.map(([title, description, price_sats], i) => {
+    const sats_raised = Math.min(price_sats, remaining);
+    remaining -= sats_raised;
+    const id = `${projectId}-${i + 1}`;
+    return {
+      id,
+      project_id: projectId,
+      title,
+      description,
+      slug: `${slug}-${i + 1}`,
+      visibility: project.visibility,
+      total_sats_raised: sats_raised,
+      total_sats_goal: price_sats,
+      created_at: project.created_at,
+      items: [
+        {
+          id: `${id}-line`,
+          title,
+          description,
+          price_sats,
+          sats_raised,
+          product_url: '',
+          merchant: 'Demo',
+          image_url: `/reels/${film.reel}${i % 3}.webp`,
+          is_funded: sats_raised === price_sats,
+          sort_order: i,
+        },
+      ],
+    };
+  });
 }
 
 export function getDemoProjects(): DemoProject[] {
@@ -162,7 +130,7 @@ function persistWishlistsStore(store: Record<string, DemoWishlist[]>): void {
 
 function syncWishlistCount(projectId: string, count: number) {
   persistDemoProjects(
-    getDemoProjects().map((p) => (p.id === projectId ? { ...p, wishlist_count: count } : p))
+    getDemoProjects().map((p) => (p.id === projectId ? { ...p, wishlist_count: count } : p)),
   );
 }
 
@@ -178,10 +146,7 @@ export function getDemoWishlistsForProject(projectId: string, projectSlug: strin
   return seeded;
 }
 
-export function setDemoWishlistsForProject(
-  projectId: string,
-  wishlists: DemoWishlist[]
-): DemoWishlist[] {
+export function setDemoWishlistsForProject(projectId: string, wishlists: DemoWishlist[]): DemoWishlist[] {
   const store = getWishlistsStore();
   store[projectId] = wishlists;
   persistWishlistsStore(store);

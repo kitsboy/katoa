@@ -29,7 +29,7 @@ export function LandingHero({ copy }: { copy: HeroCopy }) {
         <Link className="edition-record" href="/demo?wishlist=paul-first-ep">
           <span className="edition-vinyl" aria-hidden />
           <span className="edition-sleeve">
-            <img src="/images/mock/pexels-5e89e84d08.jpeg" width="1206" height="750" loading="eager" alt="" />
+            <img src="/reels/paul0.webp" width="1206" height="750" loading="eager" alt="" />
             <small><AudioLines size={18} aria-hidden />{t('demo.badge')} / Nashville</small>
             <strong>{copy.album}</strong>
             <span>@paul_music <ArrowUpRight size={22} aria-hidden /></span>

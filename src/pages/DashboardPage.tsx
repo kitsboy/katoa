@@ -50,7 +50,9 @@ import { PaymentAuditPanel } from '../components/PaymentAuditPanel';
 
 import { getStorage, setStorage, STORAGE_KEYS } from '../lib/storage';
 import { fetchLiveEarnings } from '../lib/earnings';
-import { DEMO_USER_ID } from '../lib/demoAuth';
+import { DEMO_SEED_PROJECTS as DEMO_PROJECTS, projectSlugFor, filmLink } from '../lib/demoProjectStore';
+import { collection } from '../data/demoFilms';
+import { useNavigate } from 'react-router-dom';
 import { dashboardProfileHref, SAMPLE_PROFILE } from '../lib/dashboardLinks';
 import { mockWishlists } from '../data/mockWishlists';
 import { createPaymentHealth } from '../lib/paymentHealth';
@@ -62,37 +64,6 @@ type SupportedFavorite = {
   title: string;
   slug: string;
 };
-
-const DEMO_PROJECTS: Project[] = [
-  {
-    id: 'demo-proj-skate',
-    creator_id: DEMO_USER_ID,
-    title: 'Skate Colombia',
-    description: 'A community skatepark and youth program in Medellín — ramps, safety gear, and after-school sessions.',
-    slug: 'skate-colombia',
-    background_url: '/images/mock/pexels-2a6bfc8ddf.jpeg',
-    wallet_address: null,
-    lightning_address: 'demo@getalby.com',
-    nostr_pubkey: null,
-    visibility: 'public',
-    created_at: '2026-06-01T00:00:00Z',
-    wishlist_count: 5,
-  },
-  {
-    id: 'demo-proj-studio',
-    creator_id: DEMO_USER_ID,
-    title: 'Studio drops',
-    description: 'Members-only video series funded directly in sats. Draft until you’re ready to publish.',
-    slug: 'studio-drops',
-    background_url: '/images/mock/pexels-7867fa1faf.jpeg',
-    wallet_address: null,
-    lightning_address: 'demo@getalby.com',
-    nostr_pubkey: null,
-    visibility: 'draft',
-    created_at: '2026-07-12T00:00:00Z',
-    wishlist_count: 2,
-  },
-];
 
 type OwnedWishlist = {
   id: string;
@@ -130,13 +101,7 @@ function toOwnedWishlists(rows: LiveWishlistRow[], slugByProjectId: Record<strin
 }
 
 function demoOwnedWishlists(): OwnedWishlist[] {
-  const map: Record<string, string> = {
-    'medellin-skate-park': 'skate-colombia',
-    'luna-exclusive-videos': 'studio-drops',
-    'sasha-vip-content': 'studio-drops',
-  };
-  return mockWishlists
-    .filter((w) => map[w.slug])
+  return collection
     .map((w) => ({
       id: w.id,
       title: w.title,
@@ -145,7 +110,7 @@ function demoOwnedWishlists(): OwnedWishlist[] {
       total_sats_goal: w.total_sats_goal,
       total_sats_raised: w.total_sats_raised,
       visibility: 'public',
-      projectSlug: map[w.slug],
+      projectSlug: projectSlugFor(w),
     }));
 }
 
@@ -216,6 +181,7 @@ export function DashboardPage() {
   const [projectQuery, setProjectQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [liveOwnedWishlists, setLiveOwnedWishlists] = useState<OwnedWishlist[]>([]);
+  const openPreview = useNavigate();
   const [showCreatorPreview, setShowCreatorPreview] = useState(false);
 
   const persistDemoProjects = useCallback((next: Project[]) => {
@@ -855,7 +821,7 @@ export function DashboardPage() {
                       editing={editingProject === project.id}
                       editFormData={editFormData}
                       processing={processing}
-                      onPreview={() => setShowCreatorPreview(true)}
+                      onPreview={() => isDemoUser ? openPreview(filmLink(project.slug)) : setShowCreatorPreview(true)}
                       t={t}
                       onImageUrl={(url) => {
                         if (url === '') void handleBackgroundUpload(null, project.id);
@@ -909,7 +875,7 @@ export function DashboardPage() {
                                 {Math.round((w.total_sats_raised / w.total_sats_goal) * 100)}% funded
                               </p>
                             )}
-                            <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => setShowCreatorPreview(true)}>
+                            <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => isDemoUser ? openPreview(filmLink(w.slug)) : setShowCreatorPreview(true)}>
                               <ExternalLink size={14} className="mr-1.5" />
                               Preview as public
                             </Button>
@@ -1072,7 +1038,7 @@ function YouSupportList({ favorites, className = '' }: { favorites: SupportedFav
             <li key={item.id}>
               {item.slug ? (
                 <Link
-                  href={`/wishlist/${item.slug}`}
+                  href={filmLink(item.slug)}
                   className="text-sm text-bitcoin-orange-300 hover:text-bitcoin-orange-200 min-h-12 inline-flex items-center"
                 >
                   {item.title}

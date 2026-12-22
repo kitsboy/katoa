@@ -2,13 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { mockCreatorPosts } from '../../data/mockCreatorPosts';
-import { mockWishlists } from '../../data/mockWishlists';
+import { collection } from '../../data/demoFilms';
 import { DemoCreator } from '../DemoCreator';
 
 const locale = vi.hoisted(() => ({ language: 'en' }));
 vi.mock('../../contexts/LanguageContext', () => ({ useLanguage: () => locale }));
 vi.mock('../../contexts/CurrencyContext', () => ({ useCurrency: () => ({ satsToDisplay: String }) }));
-const luna = mockWishlists.find(item => item.slug === 'luna-exclusive-videos')!;
+const luna = collection.find(item => item.slug === 'luna-exclusive-videos')!;
 const posts = mockCreatorPosts[luna.slug];
 const member = posts.find(post => post.isLocked && !post.priceSats)!;
 const single = posts.find(post => post.priceSats)!;

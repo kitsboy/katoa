@@ -29,9 +29,9 @@ export const mockCreatorPosts: Record<string, CreatorPost[]> = {
     {
       id: 'luna-post-1',
       creatorSlug: 'luna-exclusive-videos',
-      mediaUrl: '/images/mock/pexels-7867fa1faf.jpeg',
+      mediaUrl: '/reels/luna0.webp',
       mediaType: 'image',
-      caption: 'Golden hour in the studio — new drop this Friday. 🌇',
+      caption: 'Golden hour — the last few minutes before the light fades.',
       likeCount: 12400,
       commentCount: 182,
       isLocked: false,
@@ -44,7 +44,7 @@ export const mockCreatorPosts: Record<string, CreatorPost[]> = {
     {
       id: 'luna-post-2',
       creatorSlug: 'luna-exclusive-videos',
-      mediaUrl: '/images/mock/pexels-8e8235f258.jpeg',
+      mediaUrl: '/reels/luna1.webp',
       mediaType: 'image',
       caption: 'Behind the scenes: rigging the next travel diary episode.',
       likeCount: 9800,
@@ -58,9 +58,9 @@ export const mockCreatorPosts: Record<string, CreatorPost[]> = {
     {
       id: 'luna-post-3',
       creatorSlug: 'luna-exclusive-videos',
-      mediaUrl: '/images/mock/pexels-cc85b66a24.jpeg',
+      mediaUrl: '/reels/cut.mp4',
       mediaType: 'video',
-      caption: 'Members-only cut — full studio session, 4K.',
+      caption: 'Members-only cut — from the camera lens to the shoreline.',
       likeCount: 15300,
       commentCount: 240,
       isLocked: true,
@@ -68,7 +68,7 @@ export const mockCreatorPosts: Record<string, CreatorPost[]> = {
     {
       id: 'luna-post-4',
       creatorSlug: 'luna-exclusive-videos',
-      mediaUrl: '/images/mock/pexels-1a16f86d64.jpeg',
+      mediaUrl: '/reels/luna2.webp',
       mediaType: 'image',
       caption: 'Coastline scouting for the Bali episode. 🏝️',
       likeCount: 8200,
@@ -82,7 +82,7 @@ export const mockCreatorPosts: Record<string, CreatorPost[]> = {
     {
       id: 'luna-post-5',
       creatorSlug: 'luna-exclusive-videos',
-      mediaUrl: '/images/mock/pexels-577441d9bf.jpeg',
+      mediaUrl: '/reels/cut2.webp',
       mediaType: 'image',
       caption: 'Early-access still — unlock this one solo.',
       likeCount: 11000,
@@ -93,9 +93,9 @@ export const mockCreatorPosts: Record<string, CreatorPost[]> = {
     {
       id: 'luna-post-6',
       creatorSlug: 'luna-exclusive-videos',
-      mediaUrl: '/images/mock/pexels-7430c3f2c8.jpeg',
+      mediaUrl: '/reels/cut1.webp',
       mediaType: 'image',
-      caption: 'Vote in the comments: next shoot theme?',
+      caption: 'Focus test before the last shot of the day.',
       likeCount: 6900,
       commentCount: 210,
       isLocked: false,
